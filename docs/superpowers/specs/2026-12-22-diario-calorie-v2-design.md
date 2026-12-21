@@ -107,7 +107,7 @@ Menu in basso, verde come nella reference, con incavo al centro: **Oggi · Piano
   - albume beige chiaro `#FFF6E4` dalla forma irregolare;
   - anello verde `#2E9E4F` aperto in alto a sinistra, con estremità arrotondate;
   - tuorlo arancio `#F28C28` con una lieve ombra più scura `#E27512` in basso a destra.
-- Fondo bianco (proposta A, consigliata). La proposta B, con fondo verde, è nel mockup: vale quella che la persona sceglie.
+- Fondo verde `#2E9E4F` (proposta B, scelta dalla persona): l'uovo occupa la zona sicura delle icone "maskable".
 - File: `icons/icon.svg`, PNG 192 e 512 (anche "maskable", con l'uovo dentro la zona sicura) e `apple-touch-icon.png` 180, rigenerati dall'SVG.
 
 ### Primo avvio e obiettivo
