@@ -298,6 +298,87 @@
   .stag>*{animation:rise .45s var(--spring) both}
   .stag>*:nth-child(2){animation-delay:.04s}.stag>*:nth-child(3){animation-delay:.08s}.stag>*:nth-child(4){animation-delay:.12s}.stag>*:nth-child(5){animation-delay:.16s}.stag>*:nth-child(6){animation-delay:.2s}
 
+
+  /* ---------- calorie gauge, centered (v2.1) ---------- */
+  .kc{display:grid;grid-template-columns:1fr 124px 1fr;align-items:center;gap:8px;margin-top:2px;position:relative;z-index:1}
+  .gauge{position:relative;width:124px;height:124px}
+  .gauge svg{width:100%;height:100%;transform:rotate(-90deg);overflow:visible}
+  .gauge .tk{stroke:#fff;stroke-width:2.2;stroke-linecap:round;opacity:.28;transform-box:fill-box;transform-origin:center;animation:tickin .35s var(--spring) both;animation-delay:calc(var(--i) * 9ms)}
+  .gauge .tk.lit{animation:tickin .35s var(--spring) both, tickon .3s ease forwards;animation-delay:calc(var(--i) * 9ms), var(--on)}
+  @keyframes tickin{from{opacity:0;transform:scale(.2)}}
+  @keyframes tickon{to{opacity:1}}
+  .gauge .trk{fill:none;stroke:rgba(255,255,255,.16);stroke-width:10;animation:fade .4s ease .3s both}
+  .gauge .val{fill:none;stroke:#fff;stroke-width:10;stroke-linecap:round;stroke-dasharray:301.6;stroke-dashoffset:calc(301.6 * (1 - var(--p)));animation:gsweep 1.1s var(--ease) .45s both;filter:drop-shadow(0 0 6px rgba(255,255,255,.45))}
+  @keyframes gsweep{from{stroke-dashoffset:301.6}}
+  .gauge .head{transform-origin:66px 66px;transform:rotate(calc(var(--p) * 360deg));animation:gspin 1.1s var(--ease) .45s both}
+  .gauge .head circle{fill:var(--orange);stroke:#fff;stroke-width:3}
+  @keyframes gspin{from{transform:rotate(0deg)}}
+  .gauge .mid{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff}
+  .gauge .mid svg.i{transform:none;width:17px;height:17px;opacity:.9;animation:fade .4s ease .5s both}
+  .gauge .mid b{font-size:30px;font-weight:800;letter-spacing:-.03em;line-height:1.05;animation:blurin .7s var(--ease) .55s both}
+  .gauge .mid span{margin-top:1px;line-height:1.15;text-align:center;font-size:10.5px;font-weight:700;opacity:.85;letter-spacing:.02em;animation:fade .4s ease .9s both}
+  @keyframes blurin{from{opacity:0;filter:blur(8px);transform:scale(.7)}}
+  .side{background:rgba(255,255,255,.14);border-radius:20px;padding:12px 6px 11px;text-align:center;box-shadow:inset 0 0 0 1px rgba(255,255,255,.16)}
+  .side.l{animation:sidel .55s var(--spring) 1.05s both}
+  .side.r{animation:sider .55s var(--spring) 1.15s both}
+  @keyframes sidel{from{opacity:0;transform:translateX(-26px) scale(.9)}}
+  @keyframes sider{from{opacity:0;transform:translateX(26px) scale(.9)}}
+  .side .sic{width:30px;height:30px;border-radius:10px;background:#fff;color:var(--green);display:grid;place-items:center;margin:0 auto 7px}
+  .side .sic svg.i{width:17px;height:17px;stroke-width:2.1}
+  .side b{display:block;font-size:19px;font-weight:800;letter-spacing:-.02em;color:#fff}
+  .side span{font-size:11.5px;font-weight:600;color:rgba(255,255,255,.82)}
+  .hero .addbtn{animation:rise .5s var(--spring) 1.25s both}
+  .macros{animation:rise .5s var(--spring) 1.35s both}
+
+  /* ---------- onboarding ---------- */
+  .steps{display:flex;gap:6px;flex:1;max-width:120px}
+  .steps i{flex:1;height:6px;border-radius:3px;background:#DDE3DF}
+  .steps i.on{background:var(--green)}
+  .obh{margin:6px 0 14px}
+  .obh h1{font-size:26px;font-weight:800;letter-spacing:-.02em;line-height:1.15}
+  .obh p{font-size:14px;color:var(--ink-2);margin-top:5px;line-height:1.45}
+  .sexes{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+  .sexes span{height:52px;border-radius:14px;background:#fff;display:flex;align-items:center;justify-content:center;gap:8px;font-weight:700;font-size:15px;box-shadow:inset 0 0 0 1.4px var(--line)}
+  .sexes span.on{background:var(--green-50);color:var(--green-d);box-shadow:inset 0 0 0 2px var(--green)}
+  .input.w{background:#fff}
+  .acts{padding:4px 12px}
+  .act{display:flex;align-items:center;gap:11px;padding:10px 0;border-top:1px solid var(--line)}
+  .act:first-child{border-top:0}
+  .act .rad{width:22px;height:22px;border-radius:50%;box-shadow:inset 0 0 0 2px #CBD3CE;flex:none}
+  .act.on .rad{box-shadow:inset 0 0 0 7px var(--green)}
+  .act b{font-size:14px;font-weight:700;display:block}
+  .act span{font-size:12px;color:var(--ink-2)}
+  .goals{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-bottom:14px}
+  .goal{border-radius:18px;background:#fff;padding:14px 6px 12px;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;font-size:13px;font-weight:800;line-height:1.2;box-shadow:inset 0 0 0 1.4px var(--line)}
+  .goal .gi{width:46px;height:46px;border-radius:14px;background:var(--green-50);color:var(--green-d);display:grid;place-items:center}
+  .goal .gi svg.i{width:24px;height:24px;stroke-width:2.1}
+  .goal.on{background:var(--green);color:#fff;box-shadow:0 12px 22px -14px rgba(46,158,79,.95)}
+  .goal.on .gi{background:rgba(255,255,255,.2);color:#fff}
+  .preview{background:var(--green);color:#fff;border-radius:20px;padding:14px 16px;display:flex;align-items:center;gap:14px;position:relative;overflow:hidden}
+  .preview::after{content:"";position:absolute;right:-30px;top:-40px;width:120px;height:120px;border-radius:50%;background:rgba(255,255,255,.08)}
+  .preview b{font-size:28px;font-weight:800;letter-spacing:-.02em;display:block;line-height:1}
+  .preview span{font-size:12px;opacity:.88}
+  .preview .sep{width:1px;align-self:stretch;background:rgba(255,255,255,.25)}
+  .need{display:flex;align-items:center;gap:12px;padding:12px 14px;border-top:1px solid var(--line)}
+  .need:first-child{border-top:0}
+  .need .gico{width:38px;height:38px}
+  .need b{font-size:18px;font-weight:800}
+  .need.hl{background:var(--green-50);border-radius:16px;box-shadow:inset 0 0 0 1.6px var(--green)}
+  .limits{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+  .limits div{background:#fff;border-radius:16px;padding:10px 4px;text-align:center}
+  .limits i{display:block;width:8px;height:8px;border-radius:50%;margin:0 auto 5px}
+  .limits b{display:block;font-size:15px;font-weight:800}
+  .limits span{font-size:10.5px;color:var(--ink-2);font-weight:600}
+
+  /* ---------- app icon ---------- */
+  .icons{display:flex;flex-wrap:wrap;gap:34px;margin-top:20px;align-items:flex-end}
+  .icons figure{gap:10px}
+  .icons figcaption{font-size:13px}
+  .home{width:300px;height:190px;border-radius:26px;background:linear-gradient(150deg,#BFD9CB,#7FA897);display:grid;grid-template-columns:repeat(4,1fr);gap:14px;padding:22px;align-content:center}
+  .home span{display:flex;flex-direction:column;align-items:center;gap:5px;font-size:10px;color:#fff;font-weight:600}
+  .home i{display:block;width:52px;height:52px;border-radius:13px;background:rgba(255,255,255,.35)}
+  .home svg{width:52px;height:52px;border-radius:13px;box-shadow:0 4px 10px -4px rgba(0,0,0,.35)}
+
   /* ---------- system section ---------- */
   .system{max-width:1160px;margin:0 auto 70px;padding:28px;background:#fff;border-radius:28px}
   .system h2{font-size:22px;font-weight:800;margin-bottom:6px}
@@ -356,6 +437,19 @@
     <symbol id="i-trend" viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></symbol>
     <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></symbol>
     <symbol id="i-chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-fork" viewBox="0 0 24 24"><path d="M7 3v18M4.5 3v5a2.5 2.5 0 0 0 5 0V3M17.5 21V3c-2.2 0-3.5 2.6-3.5 6.5 0 2.6 1.4 3.8 3.5 3.8"/></symbol>
+    <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="M3 7l6 6 4-4 8 8M15 17h6v-6"/></symbol>
+    <symbol id="i-equal" viewBox="0 0 24 24"><path d="M3 12h4l2-4 3 8 2-4h7"/></symbol>
+    <symbol id="i-male" viewBox="0 0 24 24"><circle cx="10" cy="14" r="5.5"/><path d="M14 10l6-6M15 4h5v5"/></symbol>
+    <symbol id="i-female" viewBox="0 0 24 24"><circle cx="12" cy="9" r="5.5"/><path d="M12 14.5V22M9 19h6"/></symbol>
+    <symbol id="logo" viewBox="0 0 512 512">
+      <path d="M262 92c74-3 136 34 158 98 22 64 12 132-26 178-38 46-98 66-160 58-62-8-112-48-131-104-19-56-6-124 34-170 31-36 76-58 125-60z" fill="#FFF6E4"/>
+      <path d="M281 133A128 128 0 1 1 173 164" fill="none" stroke="#2E9E4F" stroke-width="36" stroke-linecap="round"/>
+      <clipPath id="yolk"><circle cx="256" cy="261" r="66"/></clipPath>
+      <circle cx="256" cy="261" r="66" fill="#E27512"/>
+      <circle cx="247" cy="252" r="64" fill="#F28C28" clip-path="url(#yolk)"/>
+    </symbol>
     <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z"/></symbol>
   </defs>
 </svg>
@@ -365,11 +459,89 @@
   <p>Stile chiaro e fresco ispirato alla reference: fondo grigio chiarissimo, card bianche morbide, verde come colore principale, un tocco d'arancio per ciò che merita attenzione. Niente foto: icone a contorno in quadratini colorati. Le schermate qui sotto si animano come nell'app vera: premi "Riproduci animazioni" per rivederle.</p>
   <div class="row">
     <button class="play tap" id="replay"><svg class="i" style="width:16px;height:16px;fill:#fff;stroke:none"><use href="#i-play"/></svg>Riproduci animazioni</button>
-    <span class="tag">12 schermate</span><span class="tag">Tema solo chiaro</span><span class="tag">Carattere: Plus Jakarta Sans</span>
+    <span class="tag">15 schermate</span><span class="tag">Tema solo chiaro</span><span class="tag">Carattere: Plus Jakarta Sans</span>
   </div>
 </header>
 
 <main class="board" id="board">
+
+  <!-- 0a. ONBOARDING: DATI -->
+  <figure>
+    <div class="phone"><div class="screen">
+      <div class="status"><span>9:41</span><span class="bat"></span></div>
+      <div class="content enter">
+        <div class="topbar"><svg viewBox="0 0 512 512" width="38" height="38" style="border-radius:11px;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.08)"><use href="#logo"/></svg><div class="steps"><i class="on"></i><i></i></div><span class="xs muted" style="font-weight:700">1 di 2</span></div>
+        <div class="obh"><h1>Parliamo di te</h1><p>Servono per calcolare quante calorie ti servono. Restano solo sul tuo telefono.</p></div>
+        <div class="field"><span>Sesso</span><div class="sexes"><span class="on tap"><svg class="i"><use href="#i-male"/></svg>Uomo</span><span class="tap"><svg class="i"><use href="#i-female"/></svg>Donna</span></div></div>
+        <div class="g3">
+          <label class="field"><span>Età</span><div class="input w num">40<em>anni</em></div></label>
+          <label class="field"><span>Altezza</span><div class="input w num">176<em>cm</em></div></label>
+          <label class="field"><span>Peso</span><div class="input w focus num">84<em>kg</em></div></label>
+        </div>
+        <div class="field"><span>Quanto ti muovi?</span>
+          <div class="card acts">
+            <div class="act"><i class="rad"></i><div><b>Sedentario</b><span>Lavoro seduto, niente sport</span></div></div>
+            <div class="act on"><i class="rad"></i><div><b>Poco attivo</b><span>Sport leggero 1-3 volte a settimana</span></div></div>
+            <div class="act"><i class="rad"></i><div><b>Moderatamente attivo</b><span>Sport 3-5 volte a settimana</span></div></div>
+            <div class="act"><i class="rad"></i><div><b>Molto attivo</b><span>Sport intenso 6-7 volte a settimana</span></div></div>
+          </div>
+        </div>
+        <button class="btn tap">Avanti</button>
+      </div>
+    </div></div>
+    <figcaption><b>Primo avvio · I tuoi dati</b>Due passi soli, con la barra di avanzamento. Sesso con due tessere grandi, età, altezza e peso affiancati, attività con la spiegazione sotto ogni livello.</figcaption>
+  </figure>
+
+  <!-- 0b. ONBOARDING: OBIETTIVO -->
+  <figure>
+    <div class="phone"><div class="screen">
+      <div class="status"><span>9:41</span><span class="bat"></span></div>
+      <div class="content enter">
+        <div class="topbar"><button class="iconbtn tap" aria-label="Indietro"><svg class="i"><use href="#i-left"/></svg></button><div class="steps"><i class="on"></i><i class="on"></i></div><span class="xs muted" style="font-weight:700">2 di 2</span></div>
+        <div class="obh"><h1>Qual è il tuo obiettivo?</h1><p>Puoi cambiarlo quando vuoi dal Profilo.</p></div>
+        <div class="goals stag">
+          <span class="goal on tap"><span class="gi"><svg class="i"><use href="#i-down"/></svg></span>Perdere<br>peso</span>
+          <span class="goal tap"><span class="gi"><svg class="i"><use href="#i-equal"/></svg></span>Mantenere<br>il peso</span>
+          <span class="goal tap"><span class="gi"><svg class="i"><use href="#i-trend"/></svg></span>Prendere<br>peso</span>
+        </div>
+        <div class="g2">
+          <label class="field"><span>Quanti kg perdere</span><div class="input w focus num">4<em>kg</em></div></label>
+          <label class="field"><span>Peso obiettivo</span><div class="input num" style="color:var(--green-d)">80<em>kg</em></div></label>
+        </div>
+        <div class="field"><span>A che ritmo</span><div class="seg"><span>0,25 kg</span><span class="on">0,5 kg</span><span>0,75 kg</span></div></div>
+        <p class="xs" style="margin:-4px 0 14px;color:var(--green-d);font-weight:700">a settimana · oppure scegli una data →</p>
+        <div class="preview"><div><b class="num">1.849</b><span>kcal al giorno</span></div><i class="sep"></i><div><b class="num" style="font-size:19px">16 febbraio</b><span>arrivi a 80 kg</span></div></div>
+        <button class="btn tap" style="margin-top:14px">Calcola il mio fabbisogno</button>
+      </div>
+    </div></div>
+    <figcaption><b>Primo avvio · Obiettivo</b>Tre tessere: perdere, mantenere o prendere peso. Si scrivono i kg (il peso obiettivo si calcola da sé) e il ritmo, oppure una data. Il riquadro verde mostra subito calorie e data d'arrivo. Per prendere peso i ritmi sono 0,25 e 0,5 kg.</figcaption>
+  </figure>
+
+  <!-- 0c. ONBOARDING: RISULTATI -->
+  <figure>
+    <div class="phone"><div class="screen">
+      <div class="status"><span>9:41</span><span class="bat"></span></div>
+      <div class="content enter">
+        <div class="topbar"><button class="iconbtn tap" aria-label="Indietro"><svg class="i"><use href="#i-left"/></svg></button><h2>Il tuo fabbisogno</h2><span style="width:42px"></span></div>
+        <div class="card stag" style="padding:6px;margin-top:4px">
+          <div class="need"><span class="gico" style="background:#F1F4F2;color:var(--ink-2)"><svg class="i"><use href="#i-moon"/></svg></span><div class="grow"><div class="ttl">A riposo</div><div class="sub">Quello che bruci senza muoverti</div></div><b class="num">1.745</b></div>
+          <div class="need"><span class="gico" style="background:#F1F4F2;color:var(--ink-2)"><svg class="i"><use href="#i-equal"/></svg></span><div class="grow"><div class="ttl">Per mantenere</div><div class="sub">Con la tua attività</div></div><b class="num">2.399</b></div>
+          <div class="need hl"><span class="gico" style="background:var(--green);color:#fff"><svg class="i"><use href="#i-down"/></svg></span><div class="grow"><div class="ttl" style="color:var(--green-d)">Per perdere 0,5 kg a settimana</div><div class="sub">Il tuo limite di ogni giorno</div></div><b class="num" style="color:var(--green-d)">1.849</b></div>
+        </div>
+        <div class="sect">Ogni giorno</div>
+        <div class="limits num">
+          <div><i style="background:var(--prot)"></i><b>120 g</b><span>proteine<br>obiettivo</span></div>
+          <div><i style="background:var(--carb)"></i><b>254 g</b><span>carboidrati<br>massimo</span></div>
+          <div><i style="background:var(--fat)"></i><b>72 g</b><span>grassi<br>massimo</span></div>
+          <div><i style="background:var(--salt)"></i><b>5 g</b><span>sale<br>massimo</span></div>
+        </div>
+        <div class="infocard" style="margin-top:14px"><svg class="i"><use href="#i-target"/></svg><span>Arrivi a <b>80 kg</b> verso il <b>16 febbraio 2027</b>. Proteine: 1,5 g per ogni kg del peso obiettivo.</span></div>
+        <p class="note" style="margin:12px 2px 14px">Stime indicative basate sulla formula di Mifflin-St Jeor: non sostituiscono il parere di un medico o di un nutrizionista.</p>
+        <button class="btn tap">Inizia il diario</button>
+      </div>
+    </div></div>
+    <figcaption><b>Primo avvio · Il tuo fabbisogno</b>Le tre cifre chiave, con il limite giornaliero evidenziato, e i quattro valori di ogni giorno: l'obiettivo di proteine e i tetti di carboidrati, grassi e sale.</figcaption>
+  </figure>
 
   <!-- 1. OGGI -->
   <figure>
@@ -381,23 +553,21 @@
           <div class="d"><svg class="i"><use href="#i-left"/></svg>Oggi, lun 22 dic<svg class="i" style="opacity:.35"><use href="#i-right"/></svg></div>
           <button class="iconbtn tap" aria-label="Profilo"><svg class="i"><use href="#i-user"/></svg></button>
         </div>
-        <div class="kcal">
-          <div class="bigring" style="--p:.668">
-            <svg viewBox="0 0 118 118"><circle class="trk" cx="59" cy="59" r="51"/><circle class="val" cx="59" cy="59" r="51"/></svg>
-            <div class="mid"><svg class="i"><use href="#i-flame"/></svg><b class="num" data-count="614">614</b><span>kcal rimaste</span></div>
+        <div class="kc">
+          <div class="side l"><span class="sic"><svg class="i"><use href="#i-fork"/></svg></span><b class="num" data-count="1235" data-delay="1050">1.235</b><span>mangiate</span></div>
+          <div class="gauge" style="--p:.668">
+            <svg viewBox="0 0 132 132"><g class="ticks" data-p=".668"></g><circle class="trk" cx="66" cy="66" r="48"/><circle class="val" cx="66" cy="66" r="48"/><g class="head"><circle cx="114" cy="66" r="6.5"/></g></svg>
+            <div class="mid"><b class="num" data-count="614" data-delay="550">614</b><span>kcal<br>rimaste</span></div>
           </div>
-          <div class="kstats">
-            <div><b class="num" data-count="1236">1.236</b><span>mangiate</span></div>
-            <div><b class="num">1.850</b><span>il tuo limite</span></div>
-          </div>
+          <div class="side r"><span class="sic"><svg class="i"><use href="#i-target"/></svg></span><b class="num" data-count="1849" data-delay="1150">1.849</b><span>il tuo limite</span></div>
         </div>
         <button class="addbtn tap"><span class="pl"><svg class="i"><use href="#i-plus"/></svg></span>AGGIUNGI CIBO</button>
       </div>
       <div class="card macros">
-        <div class="macro" style="--c:var(--carb)"><div class="ring" style="--p:.56;--c:var(--carb)"><svg viewBox="0 0 64 64"><circle class="trk" cx="32" cy="32" r="24"/><circle class="val" cx="32" cy="32" r="24"/></svg><b class="num">142<small>g</small></b></div><span class="lab">Carboidrati</span><span class="lim">max 254 g</span></div>
-        <div class="macro" style="--c:var(--prot)"><div class="ring" style="--p:.82;--c:var(--prot);--d:.08s"><svg viewBox="0 0 64 64"><circle class="trk" cx="32" cy="32" r="24"/><circle class="val" cx="32" cy="32" r="24"/></svg><b class="num">98<small>g</small></b></div><span class="lab">Proteine</span><span class="lim">obiettivo 120 g</span></div>
-        <div class="macro"><div class="ring" style="--p:.67;--c:var(--fat);--d:.16s"><svg viewBox="0 0 64 64"><circle class="trk" cx="32" cy="32" r="24"/><circle class="val" cx="32" cy="32" r="24"/></svg><b class="num">48<small>g</small></b></div><span class="lab">Grassi</span><span class="lim">max 72 g</span></div>
-        <div class="macro over"><div class="ring" style="--p:1;--c:var(--red);--d:.24s"><svg viewBox="0 0 64 64"><circle class="trk" cx="32" cy="32" r="24"/><circle class="val" cx="32" cy="32" r="24"/></svg><b class="num" style="color:var(--red)">5,6<small>g</small></b></div><span class="lab">Sale</span><span class="lim">+0,6 g oltre 5</span></div>
+        <div class="macro" style="--c:var(--carb)"><div class="ring" style="--p:.56;--c:var(--carb);--d:1.5s"><svg viewBox="0 0 64 64"><circle class="trk" cx="32" cy="32" r="24"/><circle class="val" cx="32" cy="32" r="24"/></svg><b class="num">142<small>g</small></b></div><span class="lab">Carboidrati</span><span class="lim">max 254 g</span></div>
+        <div class="macro" style="--c:var(--prot)"><div class="ring" style="--p:.82;--c:var(--prot);--d:1.58s"><svg viewBox="0 0 64 64"><circle class="trk" cx="32" cy="32" r="24"/><circle class="val" cx="32" cy="32" r="24"/></svg><b class="num">98<small>g</small></b></div><span class="lab">Proteine</span><span class="lim">obiettivo 120 g</span></div>
+        <div class="macro"><div class="ring" style="--p:.67;--c:var(--fat);--d:1.66s"><svg viewBox="0 0 64 64"><circle class="trk" cx="32" cy="32" r="24"/><circle class="val" cx="32" cy="32" r="24"/></svg><b class="num">48<small>g</small></b></div><span class="lab">Grassi</span><span class="lim">max 72 g</span></div>
+        <div class="macro over"><div class="ring" style="--p:1;--c:var(--red);--d:1.74s"><svg viewBox="0 0 64 64"><circle class="trk" cx="32" cy="32" r="24"/><circle class="val" cx="32" cy="32" r="24"/></svg><b class="num" style="color:var(--red)">5,6<small>g</small></b></div><span class="lab">Sale</span><span class="lim">+0,6 g oltre 5</span></div>
       </div>
       <div class="meals stag">
         <div class="card meal">
@@ -421,7 +591,7 @@
         <span class="t"><span class="ic"><svg class="i"><use href="#i-heart"/></svg></span>Salute</span>
       </nav>
     </div></div>
-    <figcaption><b>Oggi</b>Intestazione verde con l'anello delle calorie e il grande pulsante "Aggiungi cibo". Sotto, i 4 anelli: carboidrati, grassi e sale hanno un tetto (il sale qui è oltre e diventa rosso), le proteine un obiettivo. Calendario e profilo in alto.</figcaption>
+    <figcaption><b>Oggi</b>Al centro l'anello delle calorie rimaste, con ai lati le calorie mangiate e il limite. All'apertura compare in sequenza: tacche, arco con il pallino arancio, numero, riquadri laterali, pulsante "Aggiungi cibo". Sotto, i 4 anelli: carboidrati, grassi e sale hanno un tetto (il sale qui è oltre e diventa rosso), le proteine un obiettivo. Calendario e profilo in alto.</figcaption>
   </figure>
 
   <!-- 2. AGGIUNGI: SCELTA -->
@@ -709,9 +879,9 @@ Creatinina        0,94  mg/dL    (0,70-1,20)</div>
             <span class="pill ok" style="font-size:13px"><svg class="i" style="width:14px;height:14px;transform:scaleY(-1)"><use href="#i-trend"/></svg>−2,4 kg dal 10 nov</span>
           </div>
           <svg class="chart" viewBox="0 0 310 120" width="100%" style="margin-top:10px">
-            <line x1="24" x2="310" y1="100" y2="100" stroke="var(--orange)" stroke-dasharray="4 4" stroke-width="1.4"/>
-            <text x="250" y="94" style="fill:#B45F0E">obiettivo 75</text>
-            <text x="0" y="16">84</text><text x="0" y="56">80</text><text x="0" y="103">75</text>
+            <line x1="24" x2="310" y1="56" y2="56" stroke="var(--orange)" stroke-dasharray="4 4" stroke-width="1.4"/>
+            <text x="250" y="70" style="fill:#B45F0E">obiettivo 80</text>
+            <text x="0" y="16">84</text><text x="0" y="59">80</text>
             <polyline class="ln" stroke="var(--green)" points="28,12 70,18 112,22 154,30 196,27 238,36 280,44 302,44"/>
             <g fill="var(--green)"><circle cx="28" cy="12" r="3"/><circle cx="112" cy="22" r="3"/><circle cx="196" cy="27" r="3"/><circle cx="302" cy="44" r="4" stroke="#fff" stroke-width="2"/></g>
           </svg>
@@ -784,6 +954,19 @@ Creatinina        0,94  mg/dL    (0,70-1,20)</div>
 </main>
 
 <section class="system">
+  <h2>Icona dell'app</h2>
+  <p class="l">L'uovo della tua reference con i colori dell'app: albume beige chiaro dalla forma irregolare, anello verde aperto e tuorlo arancio con una leggera ombra. Due proposte per il fondo: io consiglio la prima, bianca, che fa risaltare l'uovo e si distingue tra le icone colorate del telefono.</p>
+  <div class="icons">
+    <figure><svg viewBox="0 0 512 512" width="180" height="180" style="border-radius:40px;background:#FFFFFF;box-shadow:0 12px 30px -14px rgba(0,0,0,.35)"><use href="#logo"/></svg><figcaption><b>A · Fondo bianco</b>consigliata</figcaption></figure>
+    <figure><svg viewBox="0 0 512 512" width="180" height="180" style="border-radius:40px;background:#2E9E4F;box-shadow:0 12px 30px -14px rgba(0,0,0,.35)"><use href="#logo"/></svg><figcaption><b>B · Fondo verde</b>come il menu</figcaption></figure>
+    <figure><div class="home">
+      <span><i></i>Meteo</span><span><svg viewBox="0 0 512 512" style="background:#fff"><use href="#logo"/></svg>Diario Calorie</span><span><i></i>Foto</span><span><i></i>Mappe</span>
+      <span><i></i>Note</span><span><i></i>Musica</span><span><svg viewBox="0 0 512 512" style="background:#2E9E4F"><use href="#logo"/></svg>Diario (B)</span><span><i></i>Orologio</span>
+    </div><figcaption><b>Sulla schermata Home</b>le due proposte a grandezza reale</figcaption></figure>
+  </div>
+</section>
+
+<section class="system">
   <h2>Colori, carattere e movimento</h2>
   <p class="l">Verde come colore principale, arancio solo per attirare l'occhio, rosso per i limiti superati e per eliminare. I quattro valori hanno colori presi dalla frutta, così si riconoscono a colpo d'occhio.</p>
   <div class="sw">
@@ -808,12 +991,26 @@ Creatinina        0,94  mg/dL    (0,70-1,20)</div>
 
 <script>
   // Count-up for numbers marked data-count, and replay of every CSS animation.
+  // Build the 48 ticks of the calorie gauge; ticks under the arc light up as the sweep passes.
+  document.querySelectorAll('.gauge .ticks').forEach(g => {
+    const p = +g.dataset.p, n = 48, ns = 'http://www.w3.org/2000/svg';
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * 2 * Math.PI, l = document.createElementNS(ns, 'line');
+      l.setAttribute('x1', 66 + 59 * Math.cos(a)); l.setAttribute('y1', 66 + 59 * Math.sin(a));
+      l.setAttribute('x2', 66 + 64 * Math.cos(a)); l.setAttribute('y2', 66 + 64 * Math.sin(a));
+      l.setAttribute('class', i / n < p ? 'tk lit' : 'tk');
+      l.style.setProperty('--i', i);
+      l.style.setProperty('--on', (0.45 + 1.1 * Math.sqrt((i / n) / p) * 0.9).toFixed(2) + 's');
+      g.appendChild(l);
+    }
+  });
   function countUp(){
     document.querySelectorAll('[data-count]').forEach(el => {
-      const end = +el.dataset.count, t0 = performance.now(), dur = 900;
+      const end = +el.dataset.count, t0 = performance.now() + (+el.dataset.delay || 0), dur = 900;
+      el.textContent = '0';
       const fmt = n => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
-      (function step(t){ const k = Math.min(1,(t - t0)/dur), e = 1 - Math.pow(1 - k, 3);
-        el.textContent = fmt(Math.round(end * e)); if (k < 1) requestAnimationFrame(step); })(t0);
+      (function step(t){ const k = Math.max(0, Math.min(1,(t - t0)/dur)), e = 1 - Math.pow(1 - k, 3);
+        el.textContent = fmt(Math.round(end * e)); if (k < 1) requestAnimationFrame(step); })(performance.now());
     });
   }
   function replay(){

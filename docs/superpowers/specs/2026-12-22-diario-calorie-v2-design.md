@@ -19,6 +19,9 @@ La persona ha provato l'app sul telefono e la trova buona. Ora vuole che diventi
 7. **Più alimenti vegetariani e vegani** (tempeh, seitan, soia e altri).
 8. **Piano settimanale:** accanto a ogni pasto, un pulsante per segnarlo come mangiato e uno per vedere 3-4 varianti che rispettano il fabbisogno del giorno.
 9. **Progressi nel Profilo:** peso con data e grafico, foto con data.
+10. **Primo avvio più chiaro, con l'obiettivo principale:** perdere peso, mantenerlo o prendere peso, ognuno con i suoi valori.
+11. **Nuova icona dell'app:** l'uovo della reference della persona, nei colori dell'app.
+12. **Anello delle calorie al centro di Oggi**, più evidente, con un'animazione d'ingresso in sequenza.
 
 ## Fuori dal progetto (per ora)
 
@@ -27,6 +30,7 @@ La persona ha provato l'app sul telefono e la trova buona. Ora vuole che diventi
 - Confronto affiancato tra due foto dei progressi.
 - Intelligenza artificiale e server: restano esclusi, come nella versione 1. La lettura delle analisi avviene sul telefono.
 - Tema scuro: viene tolto.
+- Ricomposizione corporea (perdere grasso e prendere muscolo insieme): l'obiettivo è uno solo per volta.
 
 ## Cosa non deve succedere
 
@@ -97,13 +101,62 @@ Menu in basso, verde come nella reference, con incavo al centro: **Oggi · Piano
 - **Liste:** al primo ingresso le righe compaiono una dopo l'altra (30 ms tra una e l'altra, al massimo 10 righe).
 - **Riduci movimento** (`prefers-reduced-motion`): restano solo le dissolvenze brevi.
 
+### Icona dell'app
+
+- Forma ripresa dall'immagine data dalla persona: un uovo visto dall'alto.
+  - albume beige chiaro `#FFF6E4` dalla forma irregolare;
+  - anello verde `#2E9E4F` aperto in alto a sinistra, con estremità arrotondate;
+  - tuorlo arancio `#F28C28` con una lieve ombra più scura `#E27512` in basso a destra.
+- Fondo bianco (proposta A, consigliata). La proposta B, con fondo verde, è nel mockup: vale quella che la persona sceglie.
+- File: `icons/icon.svg`, PNG 192 e 512 (anche "maskable", con l'uovo dentro la zona sicura) e `apple-touch-icon.png` 180, rigenerati dall'SVG.
+
+### Primo avvio e obiettivo
+
+Due passi, con una barra di avanzamento ("1 di 2"), poi la schermata dei risultati.
+
+1. **"Parliamo di te":**
+   - sesso con due tessere (Uomo, Donna);
+   - età, altezza e peso affiancati, con l'unità dentro il campo;
+   - livello di attività come elenco con la spiegazione sotto ogni livello;
+   - "Avanti".
+2. **"Qual è il tuo obiettivo?":** tre tessere grandi con icona: **Perdere peso**, **Mantenere il peso**, **Prendere peso**.
+   - **Perdere peso:** quanti kg (il peso obiettivo si calcola e si vede accanto). Poi il ritmo, 0,25, 0,5 o 0,75 kg a settimana, oppure una data. Valgono le regole della versione 1: soglia minima di calorie, avviso se troppo veloce, data passata.
+   - **Prendere peso:** quanti kg, con il peso obiettivo accanto. Poi il ritmo, 0,25 o 0,5 kg a settimana, oppure una data.
+     - Calorie in più al giorno = ritmo × 7.700 ÷ 7 (275 o 550 kcal);
+     - con una data che richiede più di 0,5 kg a settimana compare l'avviso "troppo veloce" e si usa 0,5;
+     - nessun tetto massimo alle calorie oltre a questo.
+   - **Mantenere:** nessun altro campo.
+   - **Riquadro verde di anteprima,** aggiornato mentre si scrive: calorie al giorno e data in cui si arriva al peso obiettivo.
+   - "Calcola il mio fabbisogno".
+3. **"Il tuo fabbisogno":**
+   - a riposo, per mantenere e il limite per l'obiettivo (evidenziato);
+   - i quattro valori del giorno: proteine (obiettivo), carboidrati, grassi e sale (tetti);
+   - la data d'arrivo e la nota sulle stime;
+   - "Inizia il diario".
+
+**Regole comuni a tutti gli obiettivi:**
+- Le proteine sono sempre 1,5 g × peso obiettivo. Per "mantenere", il peso obiettivo è il peso attuale.
+- Il Profilo usa gli stessi campi e la stessa scelta a tessere.
+- I profili della versione 1 ("lose" e "maintain") restano validi così come sono.
+
 ### Oggi
 
-- **Intestazione verde con angoli bassi arrotondati** (come "My Cart"). Contiene:
-  - icona calendario (Storico) e icona persona (Profilo);
-  - il giorno con le frecce;
-  - un grande anello bianco delle calorie con "rimaste" o "in più" e "di 1.850";
+- **Intestazione verde con angoli bassi arrotondati** (come "My Cart"), alta come nel mockup. Contiene:
+  - icona calendario (Storico) e icona persona (Profilo), con il giorno e le frecce in mezzo;
+  - **al centro, l'anello delle calorie** (124 px), con:
+    - 48 tacche tutt'intorno;
+    - arco bianco spesso con un pallino arancio sulla punta;
+    - dentro, il numero delle kcal rimaste (o "in più") e la scritta "kcal rimaste" su due righe;
+  - **ai lati due riquadri chiari:** a sinistra "mangiate" (icona posate), a destra "il tuo limite" (icona bersaglio);
   - sotto, il pulsante bianco a tutta larghezza **"+ AGGIUNGI CIBO"** con testo verde in grassetto.
+- **Animazione d'ingresso in sequenza** (circa 1,6 s, solo alla prima apertura del giorno o dell'app):
+  1. le tacche compaiono una dopo l'altra in senso orario;
+  2. l'arco si disegna con il pallino arancio che lo guida, e le tacche sotto l'arco si accendono al suo passaggio;
+  3. il numero centrale entra da sfocato a nitido e conta fino al valore;
+  4. i riquadri laterali entrano dai lati;
+  5. salgono il pulsante "Aggiungi cibo" e la card dei quattro anelli, che si riempiono uno dopo l'altro.
+- **Tornando sulla scheda Oggi,** la sequenza dura al massimo 0,6 s (arco e numeri). Il resto dello schermo si può toccare subito.
+- **Oltre il limite:** l'arco è pieno, il pallino è rosso, al centro c'è "+120" e la scritta "kcal in più".
 - **Card bianca sovrapposta all'intestazione** con i **4 anelli** in fila: Carboidrati, Proteine, Grassi, Sale. Ogni anello mostra il valore al centro e sotto "di 230 g" o "max 5 g".
 - **I limiti:**
   - carboidrati: massimo il 55% delle calorie obiettivo ÷ 4 (con 1.850 kcal fanno 254 g);
