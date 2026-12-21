@@ -1,0 +1,828 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Diario Calorie v2: design delle schermate</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#F2F4F3; --card:#FFFFFF; --line:#E8ECEA;
+    --ink:#17201A; --ink-2:#69736C; --ink-3:#8E978F;
+    --green:#2E9E4F; --green-d:#1E7A3A; --green-50:#E7F5EC; --green-100:#D3EEDC;
+    --orange:#F28C28; --orange-50:#FEF1E4; --red:#E5484D; --red-50:#FDECEC;
+    --carb:#F2B01E; --prot:#2E9E4F; --fat:#8B5CD6; --salt:#2F9BD6;
+    --m-col:#F2B01E; --m-pra:#2E9E4F; --m-spu:#F28C28; --m-cen:#8B5CD6;
+    --r:20px; --ease:cubic-bezier(.2,.8,.2,1); --spring:cubic-bezier(.34,1.4,.64,1);
+    font-family:"Plus Jakarta Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+    color:var(--ink);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:#E4E8E6;min-height:100vh}
+  .num{font-variant-numeric:tabular-nums}
+  button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+
+  /* ---------- page ---------- */
+  .intro{max-width:1260px;margin:0 auto;padding:40px 24px 4px}
+  .intro h1{font-size:30px;letter-spacing:-.02em;font-weight:800}
+  .intro p{margin-top:8px;max-width:72ch;line-height:1.55;color:#3E4740;font-size:15px}
+  .intro .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px;align-items:center}
+  .tag{font-size:12px;color:#3E4740;background:#fff;border-radius:999px;padding:6px 12px;font-weight:600}
+  .play{background:var(--green);color:#fff;border-radius:12px;padding:10px 16px;font-weight:700;font-size:14px;display:inline-flex;gap:8px;align-items:center;box-shadow:0 8px 18px -8px rgba(46,158,79,.7)}
+  .play:active{transform:scale(.96)}
+  .board{max-width:1260px;margin:0 auto;padding:28px 24px 40px;display:flex;flex-wrap:wrap;gap:44px 34px;justify-content:center}
+  figure{display:flex;flex-direction:column;align-items:center;gap:14px}
+  figcaption{font-size:14px;color:#3E4740;max-width:350px;text-align:center;line-height:1.45}
+  figcaption b{color:var(--ink);display:block;font-size:15px;margin-bottom:3px}
+
+  /* ---------- phone ---------- */
+  .phone{width:375px;height:800px;border-radius:48px;background:#fff;padding:9px;box-shadow:0 30px 60px -24px rgba(23,32,26,.35),0 0 0 1px rgba(23,32,26,.06)}
+  .screen{position:relative;width:100%;height:100%;border-radius:40px;overflow:hidden;background:var(--bg);display:flex;flex-direction:column}
+  .status{height:44px;flex:none;display:flex;align-items:flex-end;justify-content:space-between;padding:0 26px 6px 30px;font-size:14px;font-weight:700;position:relative;z-index:2}
+  .status .bat{width:24px;height:11px;border:1.6px solid currentColor;border-radius:3.5px;position:relative}
+  .status .bat::after{content:"";position:absolute;inset:1.5px;right:5px;background:currentColor;border-radius:1.5px}
+  .on-green .status{color:#fff}
+  .content{flex:1;overflow:hidden;padding:0 18px;position:relative}
+  svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+
+  /* ---------- shared ---------- */
+  .tap{transition:transform .18s var(--ease)}
+  .tap:active{transform:scale(.96)}
+  .topbar{display:flex;align-items:center;justify-content:space-between;height:50px}
+  .topbar h2{font-size:18px;font-weight:800;letter-spacing:-.01em}
+  .iconbtn{width:42px;height:42px;border-radius:14px;display:grid;place-items:center;background:var(--card);box-shadow:0 1px 2px rgba(23,32,26,.06)}
+  .on-green .iconbtn{background:rgba(255,255,255,.18);color:#fff;box-shadow:none}
+  .btn{display:flex;align-items:center;justify-content:center;gap:8px;height:52px;border-radius:14px;background:var(--green);color:#fff;font-weight:700;font-size:16px;width:100%;box-shadow:0 10px 20px -12px rgba(46,158,79,.9)}
+  .btn.ghost{background:var(--card);color:var(--green-d);box-shadow:inset 0 0 0 1.6px var(--green)}
+  .card{background:var(--card);border-radius:var(--r);box-shadow:0 1px 2px rgba(23,32,26,.04),0 8px 24px -18px rgba(23,32,26,.25)}
+  .muted{color:var(--ink-2)} .small{font-size:13px} .xs{font-size:12px}
+  .sq{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:var(--green);color:#fff;flex:none}
+  .sq svg.i{width:20px;height:20px;stroke-width:2.4}
+  .sq.out{background:#fff;color:var(--green);box-shadow:inset 0 0 0 1.6px var(--green)}
+  .pill{display:inline-flex;align-items:center;gap:5px;border-radius:999px;padding:4px 10px;font-size:12px;font-weight:700}
+  .pill.ok{background:var(--green-50);color:var(--green-d)}
+  .pill.warn{background:var(--orange-50);color:#B45F0E}
+  .pill.bad{background:var(--red-50);color:#B42328}
+  .seg{display:flex;background:#E6EAE8;border-radius:14px;padding:4px;gap:4px}
+  .seg span{flex:1;text-align:center;font-size:14px;font-weight:700;padding:9px 0;border-radius:11px;color:var(--ink-2)}
+  .seg span.on{background:#fff;color:var(--green-d);box-shadow:0 1px 3px rgba(23,32,26,.1)}
+  .gico{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;flex:none}
+  .gico svg.i{width:21px;height:21px}
+  .row{display:flex;align-items:center;gap:12px}
+  .grow{flex:1;min-width:0}
+  .ttl{font-weight:700;font-size:15px}
+  .sub{font-size:12.5px;color:var(--ink-2);margin-top:2px}
+  .note{font-size:12px;color:var(--ink-2);line-height:1.45}
+
+  /* ---------- nav like the reference: green bar, center bubble ---------- */
+  .nav{position:absolute;left:0;right:0;bottom:0;height:86px;background:var(--green);border-radius:28px 28px 0 0;display:grid;grid-template-columns:1fr 1fr 84px 1fr 1fr;padding:12px 6px 24px;z-index:5}
+  .nav .t{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;color:rgba(255,255,255,.66);font-weight:600}
+  .nav .t svg.i{width:23px;height:23px}
+  .nav .t.on{color:#fff}
+  .nav .t.on .ic{background:rgba(255,255,255,.2)}
+  .nav .ic{width:46px;height:30px;border-radius:999px;display:grid;place-items:center;transition:background .25s var(--ease)}
+  .nav .plus{position:relative;display:flex;justify-content:center}
+  .nav .plus b{position:absolute;top:-38px;width:66px;height:66px;border-radius:50%;background:var(--green);border:6px solid var(--bg);display:grid;place-items:center;color:#fff;box-shadow:0 10px 20px -8px rgba(46,158,79,.9)}
+  .nav .plus b svg.i{width:28px;height:28px;stroke-width:2.6}
+  .nav .plus span{position:absolute;bottom:0;font-size:11px;color:#fff;font-weight:700}
+
+  /* ---------- rings ---------- */
+  .ring{position:relative;width:60px;height:60px}
+  .ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+  .ring circle{fill:none;stroke-width:7;stroke-linecap:round}
+  .ring .trk{stroke:#EEF1EF}
+  .ring .val{stroke:var(--c);stroke-dasharray:150.8;stroke-dashoffset:calc(150.8 * (1 - var(--p)));animation:ringfill 1s var(--ease) both;animation-delay:var(--d,0s)}
+  @keyframes ringfill{from{stroke-dashoffset:150.8}}
+  .ring b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:800}
+  .ring b small{font-size:10px;font-weight:700;color:var(--ink-2);margin-left:1px}
+  .macro{display:flex;flex-direction:column;align-items:center;gap:6px;flex:1;min-width:0}
+  .macro .lab{font-size:11.5px;font-weight:700;white-space:nowrap}
+  .macro .lim{font-size:10.5px;color:var(--ink-2);margin-top:-5px;white-space:nowrap}
+  .macro.over .lim{color:var(--red);font-weight:700}
+  .macro .dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:4px;vertical-align:1px}
+  .macro.done .ring::after{content:"";position:absolute;right:-2px;top:-2px;width:20px;height:20px;border-radius:50%;background:var(--green) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center/12px no-repeat;border:2px solid #fff;animation:pop .5s var(--spring) .9s both}
+  @keyframes pop{from{transform:scale(0)}}
+
+  /* ---------- today ---------- */
+  .hero{background:var(--green);color:#fff;border-radius:0 0 30px 30px;padding:0 18px 58px;position:relative;flex:none;overflow:hidden}
+  .hero::before{content:"";position:absolute;right:-60px;top:-40px;width:220px;height:220px;border-radius:50%;background:rgba(255,255,255,.07)}
+  .hero::after{content:"";position:absolute;left:-40px;bottom:-90px;width:180px;height:180px;border-radius:50%;background:rgba(255,255,255,.06)}
+  .daynav{display:flex;align-items:center;justify-content:space-between;height:50px;position:relative;z-index:1}
+  .daynav .d{display:flex;align-items:center;gap:6px;font-weight:700;font-size:16px}
+  .daynav .d svg.i{width:18px;height:18px;opacity:.8}
+  .kcal{display:flex;align-items:center;gap:18px;margin-top:6px;position:relative;z-index:1}
+  .bigring{width:118px;height:118px;position:relative;flex:none}
+  .bigring svg{width:100%;height:100%;transform:rotate(-90deg)}
+  .bigring circle{fill:none;stroke-width:10;stroke-linecap:round}
+  .bigring .trk{stroke:rgba(255,255,255,.22)}
+  .bigring .val{stroke:#fff;stroke-dasharray:320.4;stroke-dashoffset:calc(320.4 * (1 - var(--p)));animation:bigfill 1.1s var(--ease) both}
+  @keyframes bigfill{from{stroke-dashoffset:320.4}}
+  .bigring .mid{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+  .bigring .mid svg.i{transform:none;width:18px;height:18px;opacity:.85}
+  .bigring .mid b{font-size:26px;font-weight:800;letter-spacing:-.02em;line-height:1.1}
+  .bigring .mid span{font-size:11px;opacity:.85;font-weight:600}
+  .kstats{display:flex;flex-direction:column;gap:10px;font-size:13px}
+  .kstats div{display:flex;flex-direction:column}
+  .kstats b{font-size:18px;font-weight:800}
+  .kstats span{opacity:.8;font-weight:500}
+  .addbtn{margin-top:16px;position:relative;z-index:1;display:flex;align-items:center;justify-content:center;gap:10px;height:54px;border-radius:16px;background:#fff;color:var(--green-d);font-weight:800;font-size:15px;letter-spacing:.06em;box-shadow:0 12px 24px -14px rgba(0,0,0,.45);width:100%}
+  .addbtn .pl{width:30px;height:30px;border-radius:10px;background:var(--green);color:#fff;display:grid;place-items:center}
+  .addbtn .pl svg.i{width:19px;height:19px;stroke-width:2.8}
+  .macros{margin:-44px 18px 0;position:relative;z-index:3;padding:14px 4px 12px;display:flex;flex:none}
+  .meals{flex:1;overflow:hidden;padding:14px 18px 96px;display:flex;flex-direction:column;gap:10px}
+  .meal{padding:12px 14px}
+  .meal-h{display:flex;align-items:center;gap:10px}
+  .meal-h .gico{width:34px;height:34px;border-radius:10px}
+  .meal-h .gico svg.i{width:19px;height:19px}
+  .meal-h .ttl{flex:1}
+  .meal-h .k{font-weight:800;font-size:15px}
+  .meal-h .sq{width:30px;height:30px;border-radius:9px}
+  .meal-h .sq svg.i{width:17px;height:17px}
+  .items{margin:8px 0 0 44px;display:flex;flex-direction:column;gap:5px}
+  .items div{display:flex;justify-content:space-between;font-size:13px;color:var(--ink-2)}
+  .items div b{color:var(--ink);font-weight:600}
+  .empty{font-size:13px;color:var(--ink-3);margin:6px 0 0 44px}
+
+  /* ---------- sheets ---------- */
+  .dim{position:absolute;inset:0;background:rgba(17,26,20,.42);z-index:6;animation:fade .3s ease both}
+  @keyframes fade{from{opacity:0}}
+  .sheet{position:absolute;left:0;right:0;bottom:0;background:var(--card);border-radius:28px 28px 0 0;z-index:7;padding:10px 18px 30px;animation:up .42s var(--spring) both}
+  @keyframes up{from{transform:translateY(100%)}}
+  .grab{width:40px;height:5px;border-radius:3px;background:#D8DDDA;margin:0 auto 10px}
+  .sheet-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+  .sheet-h h2{font-size:19px;font-weight:800}
+  .sheet-h h2 em{font-style:normal;color:var(--green)}
+  .sheet-h .iconbtn{background:#F1F4F2;box-shadow:none;width:38px;height:38px;border-radius:12px}
+  .mealpick{display:flex;gap:6px;margin-bottom:14px}
+  .mealpick span{flex:1;display:flex;align-items:center;justify-content:center;gap:5px;font-size:12.5px;font-weight:700;padding:9px 0;border-radius:12px;background:#F1F4F2;color:var(--ink-2)}
+  .mealpick span.on{background:var(--green);color:#fff}
+  .mealpick svg.i{width:15px;height:15px}
+  .methods{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .method{border-radius:20px;background:#F6F8F7;padding:16px 14px 15px;display:flex;flex-direction:column;gap:10px;box-shadow:inset 0 0 0 1px var(--line);animation:rise .45s var(--spring) both}
+  .method:nth-child(2){animation-delay:.05s}.method:nth-child(3){animation-delay:.1s}.method:nth-child(4){animation-delay:.15s}
+  @keyframes rise{from{opacity:0;transform:translateY(14px) scale(.96)}}
+  .method .big{width:56px;height:56px;border-radius:17px;background:var(--green);color:#fff;display:grid;place-items:center;box-shadow:0 10px 18px -10px rgba(46,158,79,.9)}
+  .method .big svg.i{width:28px;height:28px;stroke-width:2}
+  .method b{font-size:16px;font-weight:800}
+  .method span{font-size:12.5px;color:var(--ink-2);margin-top:-6px;line-height:1.35}
+  .method.featured{background:var(--green-50);box-shadow:inset 0 0 0 1.6px var(--green)}
+
+  /* ---------- food sheet ---------- */
+  .food-h{display:flex;gap:12px;align-items:center;margin-bottom:16px}
+  .food-h h2{font-size:21px;font-weight:800;letter-spacing:-.01em}
+  .stepper{display:flex;align-items:center;justify-content:space-between;background:#F6F8F7;border-radius:18px;padding:10px}
+  .stepper .sq{width:44px;height:44px;border-radius:13px}
+  .stepper .v{text-align:center}
+  .stepper .v b{font-size:34px;font-weight:800;letter-spacing:-.02em}
+  .stepper .v span{font-size:15px;font-weight:700;color:var(--ink-2);margin-left:3px}
+  .chips{display:flex;gap:8px;margin:12px 0 14px;flex-wrap:wrap}
+  .chips span{font-size:13px;font-weight:700;padding:8px 12px;border-radius:11px;background:#fff;box-shadow:inset 0 0 0 1.4px var(--line);color:var(--ink-2)}
+  .chips span.on{box-shadow:inset 0 0 0 1.6px var(--green);color:var(--green-d);background:var(--green-50)}
+  .ntab{width:100%;border-collapse:collapse;font-size:14px}
+  .ntab th{font-size:12px;font-weight:700;color:var(--ink-2);text-align:right;padding:0 0 8px}
+  .ntab th:first-child{text-align:left}
+  .ntab th.hl{color:var(--green-d)}
+  .ntab td{padding:9px 0;border-top:1px solid var(--line);text-align:right}
+  .ntab td:first-child{text-align:left;display:flex;align-items:center;gap:8px;font-weight:600}
+  .ntab td.hl{font-weight:800}
+  .ntab td i{width:9px;height:9px;border-radius:3px;display:inline-block}
+  .ntab td.mu{color:var(--ink-2)}
+
+  /* ---------- plan ---------- */
+  .days{display:flex;gap:6px;margin:4px 0 12px}
+  .days span{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 0;border-radius:14px;background:#fff;font-size:11px;font-weight:600;color:var(--ink-2)}
+  .days span b{font-size:15px;color:var(--ink);font-weight:800}
+  .days span.on{background:var(--green);color:rgba(255,255,255,.8)}
+  .days span.on b{color:#fff}
+  .daysum{padding:12px 14px;display:flex;align-items:center;gap:12px;margin-bottom:10px}
+  .bar{height:8px;border-radius:4px;background:#EEF1EF;overflow:hidden;margin-top:7px}
+  .bar i{display:block;height:100%;border-radius:4px;background:var(--green);width:var(--w);animation:barfill 1s var(--ease) both}
+  @keyframes barfill{from{width:0}}
+  .pmeal{padding:12px 14px;margin-bottom:10px}
+  .pacts{display:flex;gap:8px;margin-top:11px}
+  .pacts button{flex:1;height:40px;border-radius:12px;font-size:13.5px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:6px}
+  .pacts svg.i{width:17px;height:17px;stroke-width:2.2}
+  .pacts .eat{background:var(--green);color:#fff}
+  .pacts .var{background:#fff;color:var(--green-d);box-shadow:inset 0 0 0 1.6px var(--green)}
+  .pacts .done{background:var(--green-50);color:var(--green-d)}
+
+  /* ---------- variants ---------- */
+  .variant{border-radius:18px;padding:12px 14px;box-shadow:inset 0 0 0 1.4px var(--line);margin-bottom:10px;animation:rise .45s var(--spring) both}
+  .variant:nth-of-type(2){animation-delay:.06s}.variant:nth-of-type(3){animation-delay:.12s}
+  .variant.cur{background:#F6F8F7}
+  .variant .vh{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+  .variant .vh b{font-size:14px;font-weight:800}
+  .variant .vi{font-size:13px;color:var(--ink-2);line-height:1.55}
+  .variant .vi b{color:var(--ink);font-weight:600}
+  .variant .vf{display:flex;align-items:center;justify-content:space-between;margin-top:9px}
+  .variant .vf .stats{display:flex;gap:10px;font-size:12.5px;font-weight:700}
+  .variant .use{height:34px;padding:0 14px;border-radius:11px;background:var(--green);color:#fff;font-size:13px;font-weight:700}
+
+  /* ---------- health ---------- */
+  .ghead{background:var(--green);color:#fff;border-radius:0 0 30px 30px;padding:0 18px 22px;flex:none;position:relative;overflow:hidden}
+  .ghead::before{content:"";position:absolute;right:-50px;top:-60px;width:200px;height:200px;border-radius:50%;background:rgba(255,255,255,.07)}
+  .ghead h1{font-size:26px;font-weight:800;letter-spacing:-.02em;text-align:center;margin:6px 0 16px;position:relative}
+  .ghead .seg{background:rgba(255,255,255,.18);position:relative}
+  .ghead .seg span{color:rgba(255,255,255,.85)}
+  .ghead .seg span.on{color:var(--green-d)}
+  .bp{padding:16px}
+  .bp .val{display:flex;align-items:baseline;gap:6px}
+  .bp .val b{font-size:42px;font-weight:800;letter-spacing:-.03em;line-height:1}
+  .bp .val span{font-size:14px;font-weight:700;color:var(--ink-2)}
+  .chart{margin-top:4px}
+  .chart text{font-size:9px;fill:var(--ink-3);font-family:inherit;font-weight:600}
+  .chart .ln{fill:none;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:400;animation:draw 1.4s var(--ease) both}
+  @keyframes draw{from{stroke-dashoffset:400}}
+  .list{padding:4px 14px}
+  .li{display:flex;align-items:center;gap:12px;padding:11px 0;border-top:1px solid var(--line)}
+  .li:first-child{border-top:0}
+  .li .t{font-size:12px;color:var(--ink-2);width:62px;flex:none;font-weight:600}
+  .li .v{font-weight:800;font-size:16px;flex:1}
+  .li .v small{font-size:12px;color:var(--ink-2);font-weight:600;margin-left:4px}
+  .sect{font-size:13px;font-weight:800;color:var(--ink-2);text-transform:uppercase;letter-spacing:.06em;margin:16px 2px 8px}
+  .field{display:block;margin-bottom:12px}
+  .field>span{display:block;font-size:13px;font-weight:700;color:var(--ink-2);margin-bottom:6px}
+  .input{height:52px;border-radius:14px;background:#F6F8F7;box-shadow:inset 0 0 0 1.4px var(--line);display:flex;align-items:center;padding:0 14px;font-size:17px;font-weight:700;gap:8px}
+  .input.focus{box-shadow:inset 0 0 0 2px var(--green);background:#fff}
+  .input em{font-style:normal;font-size:13px;color:var(--ink-2);font-weight:600;margin-left:auto}
+  .input svg.i{width:18px;height:18px;color:var(--ink-2)}
+  .g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+  .g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .infocard{background:var(--green);color:#fff;border-radius:18px;padding:14px 16px;font-size:13px;line-height:1.45;display:flex;gap:10px;position:relative}
+  .infocard svg.i{width:20px;height:20px;flex:none;margin-top:1px}
+  .search{height:50px;border-radius:16px;background:#fff;display:flex;align-items:center;gap:10px;padding:0 16px;color:var(--ink-3);font-size:15px;box-shadow:0 1px 2px rgba(23,32,26,.05)}
+  .labc{padding:13px 14px;display:flex;align-items:center;gap:12px;margin-bottom:10px}
+  .doc{width:44px;height:52px;border-radius:10px;background:var(--green-50);color:var(--green-d);display:grid;place-items:center;flex:none}
+  .pages{display:flex;gap:10px;margin-bottom:12px}
+  .paper{width:74px;height:98px;border-radius:10px;background:#fff;box-shadow:inset 0 0 0 1.4px var(--line);padding:10px 8px;display:flex;flex-direction:column;gap:5px;position:relative}
+  .paper i{display:block;height:3px;border-radius:2px;background:#DCE2DE}
+  .paper i:nth-child(3n){width:70%} .paper i:nth-child(4n){width:55%}
+  .paper b{position:absolute;right:6px;bottom:6px;font-size:10px;font-weight:800;background:var(--green);color:#fff;border-radius:6px;padding:1px 5px}
+  .paper.add{display:grid;place-items:center;color:var(--green);box-shadow:inset 0 0 0 1.6px var(--green);background:var(--green-50)}
+  .ocr{border-radius:14px;background:#F6F8F7;box-shadow:inset 0 0 0 2px var(--green);padding:12px 14px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px;line-height:1.6;color:#2B342E;white-space:pre;overflow:hidden;height:186px}
+  .ocr mark{background:#FFE7C7;border-radius:3px;color:inherit}
+  .progress{height:8px;border-radius:4px;background:#EEF1EF;overflow:hidden}
+  .progress i{display:block;height:100%;width:62%;background:var(--green);border-radius:4px;animation:barfill 1.6s var(--ease) both}
+
+  /* ---------- progress ---------- */
+  .wbig{display:flex;align-items:baseline;gap:6px}
+  .wbig b{font-size:40px;font-weight:800;letter-spacing:-.03em;line-height:1}
+  .wbig span{font-size:15px;font-weight:700;color:var(--ink-2)}
+  .photos{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .ph{border-radius:18px;overflow:hidden;background:#fff;box-shadow:0 1px 2px rgba(23,32,26,.05)}
+  .ph .img{height:150px;display:grid;place-items:center;color:rgba(255,255,255,.95)}
+  .ph .img svg.i{width:52px;height:52px;stroke-width:1.4}
+  .ph .cap{padding:8px 11px 10px}
+  .ph .cap b{font-size:13.5px;font-weight:800;display:block}
+  .ph .cap span{font-size:12px;color:var(--ink-2)}
+
+  /* ---------- foods ---------- */
+  .cats{display:flex;gap:9px;margin:12px -18px 12px 0;overflow:hidden}
+  .cat{flex:none;width:80px;height:78px;border-radius:18px;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-size:12.5px;font-weight:700;color:var(--ink);box-shadow:0 1px 2px rgba(23,32,26,.05)}
+  .cat svg.i{width:26px;height:26px;color:var(--green)}
+  .cat.on{background:var(--green);color:#fff}
+  .cat.on svg.i{color:#fff}
+  .food{padding:11px 12px;display:flex;align-items:center;gap:12px;margin-bottom:8px}
+  .food .k{text-align:right;font-weight:800;font-size:15px}
+  .food .k span{display:block;font-size:11px;color:var(--ink-2);font-weight:600}
+  .vg{display:inline-flex;align-items:center;gap:3px;font-size:11px;font-weight:700;color:var(--green-d);background:var(--green-50);border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:1px}
+  .vg svg.i{width:11px;height:11px;stroke-width:2.4}
+  .star{color:var(--orange)}
+  .star svg.i{fill:var(--orange);stroke:var(--orange)}
+
+  /* ---------- page-level enter animation (tab change demo) ---------- */
+  .enter{animation:slidein .36s var(--ease) both}
+  @keyframes slidein{from{opacity:0;transform:translateX(16px)}}
+  .stag>*{animation:rise .45s var(--spring) both}
+  .stag>*:nth-child(2){animation-delay:.04s}.stag>*:nth-child(3){animation-delay:.08s}.stag>*:nth-child(4){animation-delay:.12s}.stag>*:nth-child(5){animation-delay:.16s}.stag>*:nth-child(6){animation-delay:.2s}
+
+  /* ---------- system section ---------- */
+  .system{max-width:1160px;margin:0 auto 70px;padding:28px;background:#fff;border-radius:28px}
+  .system h2{font-size:22px;font-weight:800;margin-bottom:6px}
+  .system p.l{color:#3E4740;font-size:14px;line-height:1.5;max-width:80ch}
+  .sw{display:flex;flex-wrap:wrap;gap:14px;margin-top:18px}
+  .sw div{width:128px}
+  .sw i{display:block;height:64px;border-radius:16px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.06)}
+  .sw b{display:block;font-size:13px;margin-top:8px}
+  .sw span{font-size:12px;color:var(--ink-2)}
+  .motion{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px;margin-top:22px}
+  .motion div{background:#F6F8F7;border-radius:18px;padding:14px 16px;font-size:13.5px;line-height:1.45;color:#3E4740}
+  .motion b{display:block;color:var(--ink);font-size:14px;margin-bottom:3px}
+
+  @media (prefers-reduced-motion: reduce){*{animation-duration:.01ms!important;animation-delay:0s!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-left" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></symbol>
+    <symbol id="i-right" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+    <symbol id="i-barcode" viewBox="0 0 24 24"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 8v8M10.5 8v8M14 8v8M17 8v8"/></symbol>
+    <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></symbol>
+    <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4"/></symbol>
+    <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></symbol>
+    <symbol id="i-plan" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2.5"/><path d="M9 4V3h6v1M9 10h6M9 14h6M9 18h3"/></symbol>
+    <symbol id="i-apple" viewBox="0 0 24 24"><path d="M12 7.5c-2-1.5-6.2-1-7 3.2-.8 4.2 1.8 9.8 4.2 9.8 1.2 0 1.6-.6 2.8-.6s1.6.6 2.8.6c2.4 0 5-5.6 4.2-9.8-.8-4.2-5-4.7-7-3.2z"/><path d="M12 7.5c0-2 .8-3.6 2.6-4.3"/></symbol>
+    <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20s-8.5-4.8-8.5-11A4.6 4.6 0 0 1 12 6.4 4.6 4.6 0 0 1 20.5 9c0 6.2-8.5 11-8.5 11z"/><path d="M7 12h2.4l1.5-2.6 2.2 4.4 1.4-1.8H17"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-shuffle" viewBox="0 0 24 24"><path d="M16 4h4v4M4 20 20 4M20 16v4h-4M15 15l5 5M4 4l5 5"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></symbol>
+    <symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/></symbol>
+    <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/></symbol>
+    <symbol id="i-doc" viewBox="0 0 24 24"><path d="M6 3h8l5 5v13H6z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></symbol>
+    <symbol id="i-scale" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="M7.5 10a5.5 5.5 0 0 1 9 0"/><path d="m12 11.5 1.8-2.5"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6 6 6M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/></symbol>
+    <symbol id="i-plate" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></symbol>
+    <symbol id="i-leaf" viewBox="0 0 24 24"><path d="M5 19.5C4.5 10 10 4.5 20 4.5c0 9.5-5.5 15-15 15z"/><path d="M5 19.5 13 11.5"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="i-flame" viewBox="0 0 24 24"><path d="M12 21.5c-3.9 0-6.5-2.8-6.5-6.4 0-4.4 4.2-6 4.6-11 3 1.8 6.4 5.7 6.4 10.3 0 1-.2 1.6-.5 2.3.9-.5 1.6-1.6 1.6-2.8 1.3 1.4 1.4 2.6 1.4 3.2 0 2.5-2.8 4.4-7 4.4z"/></symbol>
+    <symbol id="i-gauge" viewBox="0 0 24 24"><path d="M3.5 16a8.5 8.5 0 1 1 17 0"/><path d="m12 16 4.5-5"/><circle cx="12" cy="16" r="1.2"/></symbol>
+    <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z"/></symbol>
+    <symbol id="i-bean" viewBox="0 0 24 24"><path d="M9 4.5c3-1 5 1 5 3.5 0 2 1.6 3 3.6 3.2 2.4.3 3.4 2.6 2.4 5-1.3 3.2-5.8 5.4-10 3.6S2.6 11.8 4 8.5c.9-2 2.6-3.4 5-4z"/><path d="M8.5 13.5c1 1.6 2.8 2.6 5 2.5"/></symbol>
+    <symbol id="i-wheat" viewBox="0 0 24 24"><path d="M12 22V8"/><path d="M12 8c-2.2 0-3.6-1.6-3.6-3.8 2.2 0 3.6 1.6 3.6 3.8zm0 0c2.2 0 3.6-1.6 3.6-3.8-2.2 0-3.6 1.6-3.6 3.8zM12 13c-2.2 0-3.6-1.6-3.6-3.8 2.2 0 3.6 1.6 3.6 3.8zm0 0c2.2 0 3.6-1.6 3.6-3.8-2.2 0-3.6 1.6-3.6 3.8zM12 18c-2.2 0-3.6-1.6-3.6-3.8 2.2 0 3.6 1.6 3.6 3.8zm0 0c2.2 0 3.6-1.6 3.6-3.8-2.2 0-3.6 1.6-3.6 3.8z"/></symbol>
+    <symbol id="i-fish" viewBox="0 0 24 24"><path d="M2.5 12c3-5 9.5-6.2 13.5-2.8L21 6v12l-5-3.2C12 18.2 5.5 17 2.5 12z"/><circle cx="7.5" cy="11" r=".9"/></symbol>
+    <symbol id="i-milk" viewBox="0 0 24 24"><path d="M9 2.5h6v3l2 3.2V21H7V8.7l2-3.2z"/><path d="M7 13h10M9 5.5h6"/></symbol>
+    <symbol id="i-drop" viewBox="0 0 24 24"><path d="M12 3.5s6 6.4 6 11a6 6 0 0 1-12 0c0-4.6 6-11 6-11z"/></symbol>
+    <symbol id="i-trend" viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></symbol>
+    <symbol id="i-chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z"/></symbol>
+  </defs>
+</svg>
+
+<header class="intro">
+  <h1>Diario Calorie · versione 2</h1>
+  <p>Stile chiaro e fresco ispirato alla reference: fondo grigio chiarissimo, card bianche morbide, verde come colore principale, un tocco d'arancio per ciò che merita attenzione. Niente foto: icone a contorno in quadratini colorati. Le schermate qui sotto si animano come nell'app vera: premi "Riproduci animazioni" per rivederle.</p>
+  <div class="row">
+    <button class="play tap" id="replay"><svg class="i" style="width:16px;height:16px;fill:#fff;stroke:none"><use href="#i-play"/></svg>Riproduci animazioni</button>
+    <span class="tag">12 schermate</span><span class="tag">Tema solo chiaro</span><span class="tag">Carattere: Plus Jakarta Sans</span>
+  </div>
+</header>
+
+<main class="board" id="board">
+
+  <!-- 1. OGGI -->
+  <figure>
+    <div class="phone"><div class="screen on-green">
+      <div class="hero">
+        <div class="status" style="padding-left:12px;padding-right:8px"><span>9:41</span><span class="bat"></span></div>
+        <div class="daynav">
+          <button class="iconbtn tap" aria-label="Storico"><svg class="i"><use href="#i-cal"/></svg></button>
+          <div class="d"><svg class="i"><use href="#i-left"/></svg>Oggi, lun 22 dic<svg class="i" style="opacity:.35"><use href="#i-right"/></svg></div>
+          <button class="iconbtn tap" aria-label="Profilo"><svg class="i"><use href="#i-user"/></svg></button>
+        </div>
+        <div class="kcal">
+          <div class="bigring" style="--p:.668">
+            <svg viewBox="0 0 118 118"><circle class="trk" cx="59" cy="59" r="51"/><circle class="val" cx="59" cy="59" r="51"/></svg>
+            <div class="mid"><svg class="i"><use href="#i-flame"/></svg><b class="num" data-count="614">614</b><span>kcal rimaste</span></div>
+          </div>
+          <div class="kstats">
+            <div><b class="num" data-count="1236">1.236</b><span>mangiate</span></div>
+            <div><b class="num">1.850</b><span>il tuo limite</span></div>
+          </div>
+        </div>
+        <button class="addbtn tap"><span class="pl"><svg class="i"><use href="#i-plus"/></svg></span>AGGIUNGI CIBO</button>
+      </div>
+      <div class="card macros">
+        <div class="macro" style="--c:var(--carb)"><div class="ring" style="--p:.56;--c:var(--carb)"><svg viewBox="0 0 64 64"><circle class="trk" cx="32" cy="32" r="24"/><circle class="val" cx="32" cy="32" r="24"/></svg><b class="num">142<small>g</small></b></div><span class="lab">Carboidrati</span><span class="lim">max 254 g</span></div>
+        <div class="macro" style="--c:var(--prot)"><div class="ring" style="--p:.82;--c:var(--prot);--d:.08s"><svg viewBox="0 0 64 64"><circle class="trk" cx="32" cy="32" r="24"/><circle class="val" cx="32" cy="32" r="24"/></svg><b class="num">98<small>g</small></b></div><span class="lab">Proteine</span><span class="lim">obiettivo 120 g</span></div>
+        <div class="macro"><div class="ring" style="--p:.67;--c:var(--fat);--d:.16s"><svg viewBox="0 0 64 64"><circle class="trk" cx="32" cy="32" r="24"/><circle class="val" cx="32" cy="32" r="24"/></svg><b class="num">48<small>g</small></b></div><span class="lab">Grassi</span><span class="lim">max 72 g</span></div>
+        <div class="macro over"><div class="ring" style="--p:1;--c:var(--red);--d:.24s"><svg viewBox="0 0 64 64"><circle class="trk" cx="32" cy="32" r="24"/><circle class="val" cx="32" cy="32" r="24"/></svg><b class="num" style="color:var(--red)">5,6<small>g</small></b></div><span class="lab">Sale</span><span class="lim">+0,6 g oltre 5</span></div>
+      </div>
+      <div class="meals stag">
+        <div class="card meal">
+          <div class="meal-h"><span class="gico" style="background:#FDF4DC;color:#B47F06"><svg class="i"><use href="#i-sun"/></svg></span><span class="ttl">Colazione</span><span class="k num">352</span><span class="sq tap"><svg class="i"><use href="#i-plus"/></svg></span></div>
+          <div class="items"><div><b>Yogurt greco 0%</b><span class="num">170 g · 97</span></div><div><b>Fiocchi d'avena</b><span class="num">40 g · 149</span></div><div><b>Mirtilli</b><span class="num">80 g · 46</span></div></div>
+        </div>
+        <div class="card meal">
+          <div class="meal-h"><span class="gico" style="background:var(--green-50);color:var(--green-d)"><svg class="i"><use href="#i-plate"/></svg></span><span class="ttl">Pranzo</span><span class="k num">640</span><span class="sq tap"><svg class="i"><use href="#i-plus"/></svg></span></div>
+          <div class="items"><div><b>Pasta integrale</b><span class="num">90 g · 318</span></div><div><b>Tonno al naturale</b><span class="num">80 g · 82</span></div></div>
+        </div>
+        <div class="card meal">
+          <div class="meal-h"><span class="gico" style="background:#EFE8FA;color:#6B3FB8"><svg class="i"><use href="#i-moon"/></svg></span><span class="ttl">Cena</span><span class="k num muted">0</span><span class="sq tap"><svg class="i"><use href="#i-plus"/></svg></span></div>
+          <div class="empty">Niente per ora</div>
+        </div>
+      </div>
+      <nav class="nav">
+        <span class="t on"><span class="ic"><svg class="i"><use href="#i-home"/></svg></span>Oggi</span>
+        <span class="t"><span class="ic"><svg class="i"><use href="#i-plan"/></svg></span>Piano</span>
+        <span class="plus"><b class="tap"><svg class="i"><use href="#i-plus"/></svg></b><span>Aggiungi</span></span>
+        <span class="t"><span class="ic"><svg class="i"><use href="#i-apple"/></svg></span>Alimenti</span>
+        <span class="t"><span class="ic"><svg class="i"><use href="#i-heart"/></svg></span>Salute</span>
+      </nav>
+    </div></div>
+    <figcaption><b>Oggi</b>Intestazione verde con l'anello delle calorie e il grande pulsante "Aggiungi cibo". Sotto, i 4 anelli: carboidrati, grassi e sale hanno un tetto (il sale qui è oltre e diventa rosso), le proteine un obiettivo. Calendario e profilo in alto.</figcaption>
+  </figure>
+
+  <!-- 2. AGGIUNGI: SCELTA -->
+  <figure>
+    <div class="phone"><div class="screen on-green">
+      <div class="hero" style="padding-bottom:90px">
+        <div class="status" style="padding-left:12px;padding-right:8px"><span>9:41</span><span class="bat"></span></div>
+        <div class="daynav"><span class="iconbtn"><svg class="i"><use href="#i-cal"/></svg></span><div class="d">Oggi, lun 22 dic</div><span class="iconbtn"><svg class="i"><use href="#i-user"/></svg></span></div>
+      </div>
+      <div class="dim"></div>
+      <div class="sheet">
+        <div class="grab"></div>
+        <div class="sheet-h"><h2>Aggiungi a <em>Pranzo</em></h2><button class="iconbtn" aria-label="Chiudi"><svg class="i"><use href="#i-close"/></svg></button></div>
+        <div class="mealpick">
+          <span><svg class="i"><use href="#i-sun"/></svg>Colaz.</span>
+          <span class="on"><svg class="i"><use href="#i-plate"/></svg>Pranzo</span>
+          <span><svg class="i"><use href="#i-apple"/></svg>Spunt.</span>
+          <span><svg class="i"><use href="#i-moon"/></svg>Cena</span>
+        </div>
+        <div class="methods">
+          <button class="method tap"><span class="big"><svg class="i"><use href="#i-mic"/></svg></span><b>Voce</b><span>Dimmi cosa hai mangiato</span></button>
+          <button class="method tap"><span class="big"><svg class="i"><use href="#i-barcode"/></svg></span><b>Codice a barre</b><span>Inquadra la confezione</span></button>
+          <button class="method tap featured"><span class="big"><svg class="i"><use href="#i-search"/></svg></span><b>Cerca</b><span>Nei tuoi alimenti e sul web</span></button>
+          <button class="method tap"><span class="big"><svg class="i"><use href="#i-pencil"/></svg></span><b>A mano</b><span>Scrivi nome e valori</span></button>
+        </div>
+        <p class="note" style="margin-top:14px;text-align:center">Dopo ogni scelta vedi i valori per 100 g e scrivi i grammi che hai mangiato.</p>
+      </div>
+    </div></div>
+    <figcaption><b>Aggiungi: scegli come</b>Dal pulsante in alto o dal (+) del menu. Quattro tessere grandi con icona e testo; il pasto è già scelto in base all'ora. L'ultimo metodo usato è evidenziato.</figcaption>
+  </figure>
+
+  <!-- 3. GRAMMI -->
+  <figure>
+    <div class="phone"><div class="screen">
+      <div class="status"><span>9:41</span><span class="bat"></span></div>
+      <div class="dim" style="background:rgba(17,26,20,.3)"></div>
+      <div class="sheet" style="top:70px">
+        <div class="grab"></div>
+        <div class="food-h">
+          <span class="gico" style="background:var(--green-50);color:var(--green-d);width:52px;height:52px;border-radius:16px"><svg class="i" style="width:26px;height:26px"><use href="#i-bean"/></svg></span>
+          <div class="grow"><h2>Tempeh</h2><p class="sub">Legumi · <span class="vg"><svg class="i"><use href="#i-leaf"/></svg>Vegano</span></p></div>
+          <span class="star"><svg class="i"><use href="#i-star"/></svg></span>
+        </div>
+        <div class="stepper">
+          <span class="sq tap"><svg class="i"><use href="#i-minus"/></svg></span>
+          <div class="v num"><b>150</b><span>g</span></div>
+          <span class="sq tap"><svg class="i"><use href="#i-plus"/></svg></span>
+        </div>
+        <div class="chips"><span>50 g</span><span>100 g</span><span class="on">150 g</span><span>1 panetto · 200 g</span></div>
+        <table class="ntab num">
+          <thead><tr><th>Valori</th><th>per 100 g</th><th class="hl">per 150 g</th></tr></thead>
+          <tbody>
+            <tr><td><i style="background:var(--orange)"></i>Calorie</td><td class="mu">192 kcal</td><td class="hl">288 kcal</td></tr>
+            <tr><td><i style="background:var(--carb)"></i>Carboidrati</td><td class="mu">7,6 g</td><td class="hl">11,4 g</td></tr>
+            <tr><td><i style="background:var(--prot)"></i>Proteine</td><td class="mu">20,3 g</td><td class="hl">30,5 g</td></tr>
+            <tr><td><i style="background:var(--fat)"></i>Grassi</td><td class="mu">10,8 g</td><td class="hl">16,2 g</td></tr>
+            <tr><td><i style="background:var(--salt)"></i>Sale</td><td class="mu">0,02 g</td><td class="hl">0,03 g</td></tr>
+          </tbody>
+        </table>
+        <div class="mealpick" style="margin:14px 0 12px">
+          <span><svg class="i"><use href="#i-sun"/></svg>Colaz.</span><span class="on"><svg class="i"><use href="#i-plate"/></svg>Pranzo</span><span><svg class="i"><use href="#i-apple"/></svg>Spunt.</span><span><svg class="i"><use href="#i-moon"/></svg>Cena</span>
+        </div>
+        <button class="btn tap">Aggiungi · 288 kcal</button>
+      </div>
+    </div></div>
+    <figcaption><b>Grammi e valori</b>Due colonne: i valori per 100 g e quelli per i grammi scelti, che cambiano mentre premi + e −. Il sale è sempre in tabella (se non è noto: "non indicato").</figcaption>
+  </figure>
+
+  <!-- 4. PIANO -->
+  <figure>
+    <div class="phone"><div class="screen">
+      <div class="status"><span>9:41</span><span class="bat"></span></div>
+      <div class="content enter">
+        <div class="topbar"><h2 style="font-size:24px">Piano</h2><span class="pill ok">Settimana 2</span></div>
+        <div class="days num"><span>Lun<b>22</b></span><span>Mar<b>23</b></span><span class="on">Mer<b>24</b></span><span>Gio<b>25</b></span><span>Ven<b>26</b></span><span>Sab<b>27</b></span><span>Dom<b>28</b></span></div>
+        <div class="card daysum">
+          <div class="grow">
+            <div style="display:flex;justify-content:space-between;font-size:13px;font-weight:700"><span><span class="num" style="font-size:17px;font-weight:800">1.812</span> kcal · 98%</span><span style="color:var(--green-d)">Proteine 124/120 g ✓</span></div>
+            <div class="bar"><i style="--w:98%"></i></div>
+            <div style="display:flex;gap:12px;margin-top:8px" class="xs muted num"><span>Carb. 212/254</span><span>Grassi 58/72</span><span>Sale 3,1/5</span></div>
+          </div>
+        </div>
+        <div class="stag">
+          <div class="card pmeal">
+            <div class="meal-h"><span class="gico" style="background:#FDF4DC;color:#B47F06;width:34px;height:34px;border-radius:10px"><svg class="i" style="width:19px;height:19px"><use href="#i-sun"/></svg></span><span class="ttl">Colazione</span><span class="k num" style="font-weight:800">382 kcal</span></div>
+            <div class="items"><div><b>Yogurt greco 0%</b><span class="num">200 g</span></div><div><b>Fiocchi d'avena</b><span class="num">50 g</span></div><div><b>Fragole</b><span class="num">150 g</span></div></div>
+            <div class="pacts"><button class="done tap"><svg class="i"><use href="#i-check"/></svg>Nel diario</button><button class="var tap"><svg class="i"><use href="#i-shuffle"/></svg>Varianti</button></div>
+          </div>
+          <div class="card pmeal">
+            <div class="meal-h"><span class="gico" style="background:var(--green-50);color:var(--green-d);width:34px;height:34px;border-radius:10px"><svg class="i" style="width:19px;height:19px"><use href="#i-plate"/></svg></span><span class="ttl">Pranzo</span><span class="k num" style="font-weight:800">642 kcal</span></div>
+            <div class="items"><div><b>Riso basmati</b><span class="num">80 g</span></div><div><b>Petto di pollo</b><span class="num">150 g</span></div><div><b>Zucchine</b><span class="num">200 g</span></div><div><b>Olio extravergine</b><span class="num">10 g</span></div></div>
+            <div class="pacts"><button class="eat tap"><svg class="i"><use href="#i-check"/></svg>L'ho mangiato</button><button class="var tap"><svg class="i"><use href="#i-shuffle"/></svg>Varianti</button></div>
+          </div>
+        </div>
+      </div>
+      <nav class="nav">
+        <span class="t"><span class="ic"><svg class="i"><use href="#i-home"/></svg></span>Oggi</span>
+        <span class="t on"><span class="ic"><svg class="i"><use href="#i-plan"/></svg></span>Piano</span>
+        <span class="plus"><b class="tap"><svg class="i"><use href="#i-plus"/></svg></b><span>Aggiungi</span></span>
+        <span class="t"><span class="ic"><svg class="i"><use href="#i-apple"/></svg></span>Alimenti</span>
+        <span class="t"><span class="ic"><svg class="i"><use href="#i-heart"/></svg></span>Salute</span>
+      </nav>
+    </div></div>
+    <figcaption><b>Piano: due pulsanti per pasto</b>"L'ho mangiato" mette il pasto nel diario con i suoi grammi e diventa "Nel diario". "Varianti" apre 3-4 alternative. Il riepilogo del giorno mostra anche carboidrati, grassi e sale.</figcaption>
+  </figure>
+
+  <!-- 5. VARIANTI -->
+  <figure>
+    <div class="phone"><div class="screen">
+      <div class="status"><span>9:41</span><span class="bat"></span></div>
+      <div class="dim" style="background:rgba(17,26,20,.3)"></div>
+      <div class="sheet" style="top:60px">
+        <div class="grab"></div>
+        <div class="sheet-h"><div><h2>Varianti per il <em>pranzo</em></h2><p class="sub">Mercoledì: la giornata resta tra 95 e 100%</p></div><button class="iconbtn" aria-label="Chiudi"><svg class="i"><use href="#i-close"/></svg></button></div>
+        <div class="variant cur">
+          <div class="vh"><b>Attuale</b><span class="xs muted num">642 kcal · 47 g prot.</span></div>
+          <div class="vi">Riso basmati 80 g · Petto di pollo 150 g · Zucchine 200 g · Olio 10 g</div>
+        </div>
+        <div class="variant">
+          <div class="vh"><b>Farro e tempeh</b><span class="vg"><svg class="i"><use href="#i-leaf"/></svg>Vegano</span></div>
+          <div class="vi"><b>Farro</b> 80 g · <b>Tempeh</b> 130 g · <b>Peperoni</b> 200 g · <b>Olio</b> 10 g</div>
+          <div class="vf"><span class="stats num"><span>628 kcal</span><span style="color:var(--green-d)">38 g prot.</span><span class="muted">97%</span></span><button class="use tap">Usa questa</button></div>
+        </div>
+        <div class="variant">
+          <div class="vh"><b>Pasta e tonno</b></div>
+          <div class="vi"><b>Pasta integrale</b> 80 g · <b>Tonno al naturale</b> 120 g · <b>Pomodorini</b> 200 g · <b>Olio</b> 10 g</div>
+          <div class="vf"><span class="stats num"><span>636 kcal</span><span style="color:var(--green-d)">45 g prot.</span><span class="muted">98%</span></span><button class="use tap">Usa questa</button></div>
+        </div>
+        <div class="variant">
+          <div class="vh"><b>Merluzzo e patate</b></div>
+          <div class="vi"><b>Patate</b> 250 g · <b>Merluzzo</b> 200 g · <b>Spinaci</b> 200 g · <b>Olio</b> 15 g</div>
+          <div class="vf"><span class="stats num"><span>618 kcal</span><span style="color:var(--green-d)">44 g prot.</span><span class="muted">97%</span></span><button class="use tap">Usa questa</button></div>
+        </div>
+        <button class="btn ghost tap" style="height:46px;margin-top:4px"><svg class="i"><use href="#i-shuffle"/></svg>Altre varianti</button>
+      </div>
+    </div></div>
+    <figcaption><b>Varianti di un pasto</b>3 alternative con i cibi che ti piacciono, ognuna con calorie, proteine e come resta la giornata. Rispettano anche i tetti di carboidrati, grassi e sale.</figcaption>
+  </figure>
+
+  <!-- 6. SALUTE: PRESSIONE -->
+  <figure>
+    <div class="phone"><div class="screen on-green">
+      <div class="ghead">
+        <div class="status" style="padding-left:12px;padding-right:8px"><span>9:41</span><span class="bat"></span></div>
+        <h1>Salute</h1>
+        <div class="seg"><span class="on">Pressione</span><span>Analisi</span></div>
+      </div>
+      <div class="content enter" style="padding-top:14px">
+        <div class="card bp">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <span class="xs muted" style="font-weight:700;display:flex;gap:5px;align-items:center"><svg class="i" style="width:15px;height:15px"><use href="#i-clock"/></svg>Oggi · 08:15</span>
+            <span class="pill ok">Normale</span>
+          </div>
+          <div class="row" style="margin-top:8px;align-items:flex-end">
+            <div class="val grow"><b class="num">128/82</b><span>mmHg</span></div>
+            <div style="text-align:right"><div class="num" style="font-weight:800;font-size:18px;color:var(--red)">♥ 68</div><div class="xs muted">battiti</div></div>
+          </div>
+          <div class="xs muted" style="margin-top:8px">Media 7 giorni: <b class="num" style="color:var(--ink)">126/81</b></div>
+          <svg class="chart" viewBox="0 0 310 110" width="100%">
+            <line x1="22" x2="310" y1="31" y2="31" stroke="#E5484D" stroke-dasharray="4 4" stroke-width="1.2" opacity=".55"/>
+            <text x="0" y="34">140</text>
+            <line x1="22" x2="310" y1="71" y2="71" stroke="#E5484D" stroke-dasharray="4 4" stroke-width="1.2" opacity=".55"/>
+            <text x="4" y="74">90</text>
+            <polyline class="ln" stroke="var(--green)" points="26,45 66,41 106,49 146,37 186,43 226,47 266,39 302,42"/>
+            <polyline class="ln" stroke="var(--fat)" points="26,80 66,77 106,83 146,74 186,79 226,82 266,76 302,78" style="animation-delay:.15s"/>
+            <text x="24" y="106">16</text><text x="104" y="106">18</text><text x="184" y="106">20</text><text x="290" y="106">22</text>
+          </svg>
+          <div class="row xs" style="gap:14px;font-weight:700"><span><i class="dot" style="display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--green);margin-right:5px"></i>Massima</span><span><i style="display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--fat);margin-right:5px"></i>Minima</span></div>
+        </div>
+        <button class="btn tap" style="margin:12px 0 0"><svg class="i"><use href="#i-plus"/></svg>Nuova misura</button>
+        <div class="sect">Ieri</div>
+        <div class="card list stag">
+          <div class="li"><span class="t num">21:30</span><span class="v num">134/86<small>♥ 72</small></span><span class="pill warn">Normale-alta</span></div>
+          <div class="li"><span class="t num">08:10</span><span class="v num">122/79<small>♥ 64</small></span><span class="pill ok">Normale</span></div>
+        </div>
+      </div>
+      <nav class="nav">
+        <span class="t"><span class="ic"><svg class="i"><use href="#i-home"/></svg></span>Oggi</span>
+        <span class="t"><span class="ic"><svg class="i"><use href="#i-plan"/></svg></span>Piano</span>
+        <span class="plus"><b class="tap"><svg class="i"><use href="#i-plus"/></svg></b><span>Aggiungi</span></span>
+        <span class="t"><span class="ic"><svg class="i"><use href="#i-apple"/></svg></span>Alimenti</span>
+        <span class="t on"><span class="ic"><svg class="i"><use href="#i-heart"/></svg></span>Salute</span>
+      </nav>
+    </div></div>
+    <figcaption><b>Salute · Pressione</b>L'ultima misura in evidenza con l'etichetta delle linee guida europee, la media della settimana, il grafico con le soglie 140/90 e l'elenco per giorno.</figcaption>
+  </figure>
+
+  <!-- 7. NUOVA MISURA -->
+  <figure>
+    <div class="phone"><div class="screen">
+      <div class="status"><span>9:41</span><span class="bat"></span></div>
+      <div class="dim" style="background:rgba(17,26,20,.3)"></div>
+      <div class="sheet" style="top:150px">
+        <div class="grab"></div>
+        <div class="sheet-h"><h2>Nuova misura</h2><button class="iconbtn" aria-label="Chiudi"><svg class="i"><use href="#i-close"/></svg></button></div>
+        <div class="g3">
+          <label class="field"><span>Massima</span><div class="input focus num">128</div></label>
+          <label class="field"><span>Minima</span><div class="input num">82</div></label>
+          <label class="field"><span>Battiti</span><div class="input num">68</div></label>
+        </div>
+        <p class="xs muted" style="margin:-4px 0 12px">mmHg · i battiti sono facoltativi</p>
+        <div class="g2">
+          <label class="field"><span>Data</span><div class="input num" style="font-size:15px"><svg class="i"><use href="#i-cal"/></svg>22/12/2026</div></label>
+          <label class="field"><span>Ora</span><div class="input num" style="font-size:15px"><svg class="i"><use href="#i-clock"/></svg>08:15</div></label>
+        </div>
+        <label class="field"><span>Nota (facoltativa)</span><div class="input" style="font-size:15px;font-weight:500;color:var(--ink-3)">Es. dopo il caffè</div></label>
+        <div class="infocard" style="background:var(--green-50);color:var(--green-d);margin-bottom:14px"><svg class="i"><use href="#i-heart"/></svg><span><b>Normale</b> secondo le linee guida europee. Indicazioni generali: parlane con il tuo medico.</span></div>
+        <button class="btn tap">Salva misura</button>
+      </div>
+    </div></div>
+    <figcaption><b>Nuova misura</b>Data e ora già compilate con l'adesso, modificabili. Mentre scrivi, l'app mostra la categoria. Controlla che i numeri siano plausibili e che la data non sia futura.</figcaption>
+  </figure>
+
+  <!-- 8. ANALISI: ELENCO -->
+  <figure>
+    <div class="phone"><div class="screen on-green">
+      <div class="ghead">
+        <div class="status" style="padding-left:12px;padding-right:8px"><span>9:41</span><span class="bat"></span></div>
+        <h1>Salute</h1>
+        <div class="seg"><span>Pressione</span><span class="on">Analisi</span></div>
+      </div>
+      <div class="content enter" style="padding-top:14px">
+        <div class="search"><svg class="i"><use href="#i-search"/></svg>Cerca nelle analisi (es. colesterolo)</div>
+        <button class="btn tap" style="margin:12px 0 4px"><svg class="i"><use href="#i-camera"/></svg>Nuove analisi</button>
+        <div class="sect">2026</div>
+        <div class="stag">
+          <div class="card labc"><span class="doc"><svg class="i"><use href="#i-doc"/></svg></span><div class="grow"><div class="ttl">Esami del sangue</div><div class="sub num">12 novembre 2026 · 2 pagine</div></div><svg class="i" style="color:var(--ink-3)"><use href="#i-right"/></svg></div>
+          <div class="card labc"><span class="doc"><svg class="i"><use href="#i-doc"/></svg></span><div class="grow"><div class="ttl">Esame delle urine</div><div class="sub num">3 maggio 2026 · 1 pagina</div></div><svg class="i" style="color:var(--ink-3)"><use href="#i-right"/></svg></div>
+          <div class="card labc"><span class="doc"><svg class="i"><use href="#i-doc"/></svg></span><div class="grow"><div class="ttl">Esami del sangue</div><div class="sub num">3 maggio 2026 · 3 pagine</div></div><svg class="i" style="color:var(--ink-3)"><use href="#i-right"/></svg></div>
+        </div>
+        <div class="infocard" style="margin-top:6px"><svg class="i"><use href="#i-lock"/></svg><span>Le foto e il testo restano solo sul tuo telefono. L'app legge i fogli da sola, senza inviarli a nessuno.</span></div>
+      </div>
+      <nav class="nav">
+        <span class="t"><span class="ic"><svg class="i"><use href="#i-home"/></svg></span>Oggi</span>
+        <span class="t"><span class="ic"><svg class="i"><use href="#i-plan"/></svg></span>Piano</span>
+        <span class="plus"><b class="tap"><svg class="i"><use href="#i-plus"/></svg></b><span>Aggiungi</span></span>
+        <span class="t"><span class="ic"><svg class="i"><use href="#i-apple"/></svg></span>Alimenti</span>
+        <span class="t on"><span class="ic"><svg class="i"><use href="#i-heart"/></svg></span>Salute</span>
+      </nav>
+    </div></div>
+    <figcaption><b>Salute · Analisi</b>Tutte le analisi per data, con la ricerca dentro al testo: scrivi "colesterolo" e trovi ogni foglio che lo nomina.</figcaption>
+  </figure>
+
+  <!-- 9. ANALISI: CONTROLLO -->
+  <figure>
+    <div class="phone"><div class="screen">
+      <div class="status"><span>9:41</span><span class="bat"></span></div>
+      <div class="content enter">
+        <div class="topbar"><button class="iconbtn tap" aria-label="Indietro"><svg class="i"><use href="#i-left"/></svg></button><h2>Controlla il testo</h2><span style="width:42px"></span></div>
+        <div class="pages">
+          <div class="paper"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><b>1</b></div>
+          <div class="paper"><i></i><i></i><i></i><i></i><i></i><i></i><b>2</b></div>
+          <div class="paper add"><div style="text-align:center;font-size:11px;font-weight:700"><svg class="i" style="display:block;margin:0 auto 4px"><use href="#i-camera"/></svg>Pagina</div></div>
+        </div>
+        <div style="display:flex;justify-content:space-between;font-size:12.5px;font-weight:700;margin-bottom:6px"><span style="color:var(--green-d)">✓ Ho letto 2 pagine</span><span class="muted">Correggi gli errori</span></div>
+        <div class="ocr">EMOCROMO
+Globuli bianchi   6,8   10^3/µL  (4,0-10,0)
+Globuli rossi     4,92  10^6/µL  (4,50-5,90)
+Emoglobina        14,6  g/dL     (13,0-17,5)
+GLICEMIA          92    mg/dL    (70-100)
+COLESTEROLO TOT.  <mark>l96</mark>   mg/dL    (&lt;200)
+Colesterolo HDL   52    mg/dL    (&gt;40)
+TRIGLICERIDI      118   mg/dL    (&lt;150)
+Creatinina        0,94  mg/dL    (0,70-1,20)</div>
+        <div class="g2" style="margin-top:12px">
+          <label class="field"><span>Titolo</span><div class="input" style="font-size:14px">Esami del sangue</div></label>
+          <label class="field"><span>Data analisi</span><div class="input num" style="font-size:14px"><svg class="i"><use href="#i-cal"/></svg>12/11/2026</div></label>
+        </div>
+        <button class="btn tap">Salva analisi</button>
+      </div>
+    </div></div>
+    <figcaption><b>Analisi: controllo prima di salvare</b>L'app legge le foto sul telefono; tu correggi gli errori (qui "l96" va scritto "196"), scegli titolo e data delle analisi e salvi. Puoi aggiungere altre pagine.</figcaption>
+  </figure>
+
+  <!-- 10. PROGRESSI: PESO -->
+  <figure>
+    <div class="phone"><div class="screen">
+      <div class="status"><span>9:41</span><span class="bat"></span></div>
+      <div class="content enter">
+        <div class="topbar"><button class="iconbtn tap" aria-label="Indietro"><svg class="i"><use href="#i-left"/></svg></button><h2>Progressi</h2><span style="width:42px"></span></div>
+        <div class="seg" style="margin-bottom:12px"><span class="on">Peso</span><span>Foto</span></div>
+        <div class="card" style="padding:16px">
+          <div class="row" style="align-items:flex-start">
+            <div class="grow"><div class="xs muted" style="font-weight:700">Oggi</div><div class="wbig"><b class="num">81,6</b><span>kg</span></div></div>
+            <span class="pill ok" style="font-size:13px"><svg class="i" style="width:14px;height:14px;transform:scaleY(-1)"><use href="#i-trend"/></svg>−2,4 kg dal 10 nov</span>
+          </div>
+          <svg class="chart" viewBox="0 0 310 120" width="100%" style="margin-top:10px">
+            <line x1="24" x2="310" y1="100" y2="100" stroke="var(--orange)" stroke-dasharray="4 4" stroke-width="1.4"/>
+            <text x="250" y="94" style="fill:#B45F0E">obiettivo 75</text>
+            <text x="0" y="16">84</text><text x="0" y="56">80</text><text x="0" y="103">75</text>
+            <polyline class="ln" stroke="var(--green)" points="28,12 70,18 112,22 154,30 196,27 238,36 280,44 302,44"/>
+            <g fill="var(--green)"><circle cx="28" cy="12" r="3"/><circle cx="112" cy="22" r="3"/><circle cx="196" cy="27" r="3"/><circle cx="302" cy="44" r="4" stroke="#fff" stroke-width="2"/></g>
+          </svg>
+        </div>
+        <button class="btn tap" style="margin:12px 0 0"><svg class="i"><use href="#i-scale"/></svg>Nuovo peso</button>
+        <div class="sect">Misure</div>
+        <div class="card list stag">
+          <div class="li"><span class="t">22 dic</span><span class="v num">81,6 kg</span><span class="xs" style="color:var(--green-d);font-weight:700">−0,4</span></div>
+          <div class="li"><span class="t">15 dic</span><span class="v num">82,0 kg</span><span class="xs" style="color:var(--green-d);font-weight:700">−0,8</span></div>
+          <div class="li"><span class="t">8 dic</span><span class="v num">82,8 kg</span><span class="xs" style="color:var(--green-d);font-weight:700">−1,2</span></div>
+        </div>
+      </div>
+    </div></div>
+    <figcaption><b>Profilo · Progressi · Peso</b>Grafico con la linea dell'obiettivo. Il peso più recente aggiorna il profilo: il fabbisogno si ricalcola e l'app lo dice con un messaggio.</figcaption>
+  </figure>
+
+  <!-- 11. PROGRESSI: FOTO -->
+  <figure>
+    <div class="phone"><div class="screen">
+      <div class="status"><span>9:41</span><span class="bat"></span></div>
+      <div class="content enter">
+        <div class="topbar"><button class="iconbtn tap" aria-label="Indietro"><svg class="i"><use href="#i-left"/></svg></button><h2>Progressi</h2><span style="width:42px"></span></div>
+        <div class="seg" style="margin-bottom:12px"><span>Peso</span><span class="on">Foto</span></div>
+        <button class="btn tap" style="margin-bottom:14px"><svg class="i"><use href="#i-camera"/></svg>Aggiungi foto</button>
+        <div class="photos stag">
+          <div class="ph"><div class="img" style="background:linear-gradient(160deg,#7FD19A,#2E9E4F)"><svg class="i"><use href="#i-user"/></svg></div><div class="cap"><b class="num">22 dic 2026</b><span>81,6 kg</span></div></div>
+          <div class="ph"><div class="img" style="background:linear-gradient(160deg,#A6DDB7,#4DB06A)"><svg class="i"><use href="#i-user"/></svg></div><div class="cap"><b class="num">8 dic 2026</b><span>82,8 kg</span></div></div>
+          <div class="ph"><div class="img" style="background:linear-gradient(160deg,#C6E9D0,#72C08A)"><svg class="i"><use href="#i-user"/></svg></div><div class="cap"><b class="num">24 nov 2026</b><span>83,5 kg</span></div></div>
+          <div class="ph"><div class="img" style="background:linear-gradient(160deg,#DDF2E3,#97D1A9)"><svg class="i"><use href="#i-user"/></svg></div><div class="cap"><b class="num">10 nov 2026</b><span>84,0 kg · Inizio</span></div></div>
+        </div>
+      </div>
+    </div></div>
+    <figcaption><b>Profilo · Progressi · Foto</b>Le tue foto con la data e il peso di quel giorno. Toccando una foto si apre a tutto schermo e si scorre tra le altre. (Qui al posto delle foto ci sono riquadri d'esempio.)</figcaption>
+  </figure>
+
+  <!-- 12. ALIMENTI -->
+  <figure>
+    <div class="phone"><div class="screen">
+      <div class="status"><span>9:41</span><span class="bat"></span></div>
+      <div class="content enter">
+        <div class="topbar"><h2 style="font-size:24px">Alimenti</h2><span class="sq tap" style="width:40px;height:40px;border-radius:12px"><svg class="i"><use href="#i-plus"/></svg></span></div>
+        <div class="search"><svg class="i"><use href="#i-search"/></svg>Cerca un alimento</div>
+        <div class="cats">
+          <span class="cat tap"><svg class="i"><use href="#i-apple"/></svg>Tutti</span>
+          <span class="cat tap"><svg class="i"><use href="#i-star"/></svg>Preferiti</span>
+          <span class="cat tap on"><svg class="i"><use href="#i-leaf"/></svg>Vegani</span>
+          <span class="cat tap"><svg class="i"><use href="#i-milk"/></svg>Vegetar.</span>
+          <span class="cat tap"><svg class="i"><use href="#i-pencil"/></svg>Miei</span>
+        </div>
+        <div class="sect" style="margin-top:4px">Proteine vegetali</div>
+        <div class="stag">
+          <div class="card food"><span class="gico" style="background:var(--green-50);color:var(--green-d)"><svg class="i"><use href="#i-bean"/></svg></span><div class="grow"><div class="ttl">Tempeh<span class="vg"><svg class="i"><use href="#i-leaf"/></svg>Vegano</span></div><div class="sub num">20 g proteine · sale 0,02 g</div></div><div class="k num">192<span>kcal</span></div></div>
+          <div class="card food"><span class="gico" style="background:#FDF4DC;color:#B47F06"><svg class="i"><use href="#i-wheat"/></svg></span><div class="grow"><div class="ttl">Seitan<span class="vg"><svg class="i"><use href="#i-leaf"/></svg>Vegano</span></div><div class="sub num">25 g proteine · sale 1,2 g</div></div><div class="k num">140<span>kcal</span></div></div>
+          <div class="card food"><span class="gico" style="background:var(--green-50);color:var(--green-d)"><svg class="i"><use href="#i-bean"/></svg></span><div class="grow"><div class="ttl">Tofu affumicato<span class="vg"><svg class="i"><use href="#i-leaf"/></svg>Vegano</span></div><div class="sub num">16 g proteine · sale 1,0 g</div></div><div class="k num">160<span>kcal</span></div></div>
+          <div class="card food"><span class="gico" style="background:var(--green-50);color:var(--green-d)"><svg class="i"><use href="#i-bean"/></svg></span><div class="grow"><div class="ttl">Lupini<span class="vg"><svg class="i"><use href="#i-leaf"/></svg>Vegano</span></div><div class="sub num">16 g proteine · sale 0,9 g</div></div><div class="k num">119<span>kcal</span></div></div>
+          <div class="card food"><span class="gico" style="background:#EFE8FA;color:#6B3FB8"><svg class="i"><use href="#i-milk"/></svg></span><div class="grow"><div class="ttl">Yogurt di soia<span class="vg"><svg class="i"><use href="#i-leaf"/></svg>Vegano</span></div><div class="sub num">4 g proteine · sale 0,1 g</div></div><div class="k num">55<span>kcal</span></div></div>
+        </div>
+      </div>
+      <nav class="nav">
+        <span class="t"><span class="ic"><svg class="i"><use href="#i-home"/></svg></span>Oggi</span>
+        <span class="t"><span class="ic"><svg class="i"><use href="#i-plan"/></svg></span>Piano</span>
+        <span class="plus"><b class="tap"><svg class="i"><use href="#i-plus"/></svg></b><span>Aggiungi</span></span>
+        <span class="t on"><span class="ic"><svg class="i"><use href="#i-apple"/></svg></span>Alimenti</span>
+        <span class="t"><span class="ic"><svg class="i"><use href="#i-heart"/></svg></span>Salute</span>
+      </nav>
+    </div></div>
+    <figcaption><b>Alimenti con filtri vegani e vegetariani</b>Filtri a tessera come le categorie della reference. Circa 20 nuovi alimenti vegetali (tempeh, seitan, soia, lupini, mopur…), con il sale per ognuno.</figcaption>
+  </figure>
+
+</main>
+
+<section class="system">
+  <h2>Colori, carattere e movimento</h2>
+  <p class="l">Verde come colore principale, arancio solo per attirare l'occhio, rosso per i limiti superati e per eliminare. I quattro valori hanno colori presi dalla frutta, così si riconoscono a colpo d'occhio.</p>
+  <div class="sw">
+    <div><i style="background:#2E9E4F"></i><b>Verde</b><span>#2E9E4F · principale</span></div>
+    <div><i style="background:#1E7A3A"></i><b>Verde scuro</b><span>#1E7A3A · testi</span></div>
+    <div><i style="background:#E7F5EC"></i><b>Verde tenue</b><span>#E7F5EC · fondi</span></div>
+    <div><i style="background:#F2F4F3"></i><b>Sfondo</b><span>#F2F4F3</span></div>
+    <div><i style="background:#F28C28"></i><b>Arancio</b><span>#F28C28 · attenzione</span></div>
+    <div><i style="background:#E5484D"></i><b>Rosso</b><span>#E5484D · oltre il limite</span></div>
+    <div><i style="background:#F2B01E"></i><b>Carboidrati</b><span>#F2B01E · banana</span></div>
+    <div><i style="background:#8B5CD6"></i><b>Grassi</b><span>#8B5CD6 · uva</span></div>
+    <div><i style="background:#2F9BD6"></i><b>Sale</b><span>#2F9BD6 · azzurro</span></div>
+  </div>
+  <div class="motion">
+    <div><b>Cambio scheda</b>Il contenuto scivola di 16 px e appare in 0,22 s, nella direzione della scheda scelta. L'icona attiva si accende con una pillola chiara.</div>
+    <div><b>Pannelli dal basso</b>Salgono con un piccolo rimbalzo (0,32 s); lo sfondo si scurisce in dissolvenza. Le tessere compaiono una dopo l'altra.</div>
+    <div><b>Al tocco</b>Pulsanti, tessere e righe si rimpiccioliscono appena (96%) e tornano su: la sensazione di "premere" davvero.</div>
+    <div><b>Anelli e numeri</b>Gli anelli si riempiono da zero uno dopo l'altro e i numeri contano fino al valore. Quando aggiungi un cibo si aggiornano con lo stesso movimento e compare una spunta.</div>
+    <div><b>Riduci movimento</b>Se sul telefono è attivo "Riduci movimento", restano solo dissolvenze brevi.</div>
+  </div>
+</section>
+
+<script>
+  // Count-up for numbers marked data-count, and replay of every CSS animation.
+  function countUp(){
+    document.querySelectorAll('[data-count]').forEach(el => {
+      const end = +el.dataset.count, t0 = performance.now(), dur = 900;
+      const fmt = n => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+      (function step(t){ const k = Math.min(1,(t - t0)/dur), e = 1 - Math.pow(1 - k, 3);
+        el.textContent = fmt(Math.round(end * e)); if (k < 1) requestAnimationFrame(step); })(t0);
+    });
+  }
+  function replay(){
+    const b = document.getElementById('board');
+    b.querySelectorAll('*').forEach(el => { const s = el.style.animation; el.style.animation = 'none'; void el.offsetWidth; el.style.animation = s; });
+    countUp();
+  }
+  document.getElementById('replay').addEventListener('click', replay);
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) countUp();
+</script>
+</body>
+</html>
