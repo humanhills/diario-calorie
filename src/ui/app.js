@@ -154,3 +154,8 @@ window.addEventListener('hashchange', () => render());
 // Ask the browser to keep the data even when space is low (best effort).
 navigator.storage?.persist?.().catch(() => {});
 render();
+
+// Offline support: the service worker keeps a copy of the app on the phone.
+if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+}

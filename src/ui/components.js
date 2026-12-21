@@ -21,6 +21,12 @@ export function h(tag, attrs, ...children) {
   return el;
 }
 
+// Append children, skipping null/false (the native append would print "null").
+export function put(el, ...children) {
+  append(el, children);
+  return el;
+}
+
 function append(el, children) {
   for (const c of children) {
     if (c == null || c === false) continue;

@@ -1,6 +1,6 @@
 // "Alimenti": the food list, favourites and the food editor.
 import { store, commit, openSheet, sheetLayout, rerender, toast, confirmSheet } from './app.js';
-import { h, icon, numberField, topbar } from './components.js';
+import { h, icon, numberField, topbar, put } from './components.js';
 import { portionText } from './add.js';
 import { GROUPS, BASE_FOODS } from '../data/foods.js';
 import { searchFoods } from '../lib/search.js';
@@ -30,7 +30,7 @@ export function renderFoods(root) {
     fill();
   } }, f.label));
 
-  root.append(
+  put(root, 
     topbar('Alimenti', { left: true, right: h('button', { class: 'iconbtn', type: 'button', 'aria-label': 'Nuovo alimento', onclick: () => openFoodEditor(null) }, icon('plus')) }),
     h('div', { class: 'input' }, icon('search'), input),
     h('div', { class: 'chips', style: { marginTop: '12px' } }, chips),

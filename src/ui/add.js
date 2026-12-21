@@ -1,6 +1,6 @@
 // Adding food: search sheet (local + web), grams sheet, manual entry.
 import { store, commit, openSheet, sheetLayout, rerender, toast, currentRoute } from './app.js';
-import { h, icon, ruler, numberField, segmented } from './components.js';
+import { h, icon, ruler, numberField, segmented, put } from './components.js';
 import { searchFoods } from '../lib/search.js';
 import { searchOFF } from '../lib/off.js';
 import { valuesFor, sumValues, normalize } from '../lib/nutrition.js';
@@ -100,7 +100,7 @@ export function openAddSheet({ day = dayKey(), meal, query = '', onChoose } = {}
     const web = h('div');
     const manual = h('p', { class: 'center small muted', style: { margin: '22px 0 8px' } }, 'Non lo trovi? ',
       h('button', { class: 'link', type: 'button', onclick: () => openManualSheet({ day, meal, name: input.value.trim(), onDone: close }) }, 'Inseriscilo a mano'));
-    body.append(h('div', { class: 'searchbar' }, h('div', { class: 'input' }, icon('search'), input, clear), scan), local, web, onChoose ? null : manual);
+    put(body, h('div', { class: 'searchbar' }, h('div', { class: 'input' }, icon('search'), input, clear), scan), local, web, onChoose ? null : manual);
 
     let ctrl = null;
     let timer = null;
@@ -202,7 +202,7 @@ export function openGramsSheet({ food, day = dayKey(), meal, entry, onDone, onCh
     const after = h('div', { style: { marginTop: '18px' } });
     const main = h('button', { class: 'btn', type: 'button' });
 
-    body.append(
+    put(body, 
       h('div', { style: { margin: '2px 2px 14px' } },
         h('h2', { style: { fontSize: '22px', fontWeight: '700', letterSpacing: '-.01em', lineHeight: '1.25' } }, food.name),
         h('p', { class: 'small muted', style: { marginTop: '4px' } }, sourceLine(food))),
@@ -323,7 +323,7 @@ export function openManualSheet({ day = dayKey(), meal, name = '', entry, onDone
       kcal.el.querySelector('.lbl').textContent = per100 ? 'Calorie per 100 g' : 'Calorie';
     }
 
-    body.append(h('div', { class: 'stack' },
+    put(body, h('div', { class: 'stack' },
       nameField, intro, kcal.el,
       h('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '10px' } }, carbs.el, protein.el, fat.el),
       editing ? null : saveRow,

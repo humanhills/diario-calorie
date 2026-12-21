@@ -1,7 +1,7 @@
 // "Oggi": the day's total, the ruler, macros and the meals.
 import { store, navigate, toast, commit, rerender } from './app.js';
 import { backupDue, downloadBackup } from './profile.js';
-import { h, icon, ruler, MEAL_COLOR } from './components.js';
+import { h, icon, ruler, MEAL_COLOR, put } from './components.js';
 import { openAddSheet, openGramsSheet, openManualSheet, entryFood } from './add.js';
 import { computeNeeds } from '../lib/needs.js';
 import { sumValues } from '../lib/nutrition.js';
@@ -74,7 +74,7 @@ export function renderToday(root, day) {
     h('button', { class: 'voicebtn', type: 'button', onclick: () => openVoice(day) }, icon('mic'), 'Dimmi cosa hai mangiato'),
     h('button', { class: 'fab', type: 'button', 'aria-label': 'Aggiungi un alimento', onclick: () => openAddSheet({ day, meal: defaultMeal }) }, icon('plus')));
 
-  root.append(nav, backupBanner(today), total, ...meals, actions);
+  put(root, nav, backupBanner(today), total, ...meals, actions);
 }
 
 function editEntry(day, e) {

@@ -1,0 +1,188 @@
+// End-to-end smoke test in a real browser (Playwright), at phone size.
+// Run: node tests/e2e/smoke.mjs   → prints each check, saves screenshots to design/screenshots/.
+import { createServer } from 'node:http';
+import { readFile, mkdir, writeFile } from 'node:fs/promises';
+import { createRequire } from 'node:module';
+import { extname, join, normalize } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const require = createRequire(import.meta.url);
+const { chromium } = require('playwright');
+const ROOT = fileURLToPath(new URL('../../', import.meta.url));
+const SHOTS = join(ROOT, 'design/screenshots');
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml', '.png': 'image/png' };
+const LIKES = ['petto-pollo', 'tacchino', 'merluzzo', 'salmone', 'tonno-naturale', 'uovo', 'yogurt-greco-0', 'parmigiano', 'ceci-secchi', 'lenticchie-secche', 'pasta-semola', 'riso', 'pane-integrale', 'fiocchi-avena', 'patate', 'zucchine', 'pomodorini', 'lattuga', 'mela', 'banana', 'olio-evo', 'mandorle', 'latte-ps', 'fette-biscottate'];
+const SENTENCE = "A pranzo ho mangiato ottanta grammi di pasta al pomodoro, un'insalata con un cucchiaio d'olio, una mela e due crostini";
+
+const server = createServer(async (req, res) => {
+  const path = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)).replace(/^(\.\.[/\\])+/, '');
+  const file = join(ROOT, path.endsWith('/') ? `${path}index.html` : path);
+  try {
+    const body = await readFile(file);
+    res.writeHead(200, { 'Content-Type': TYPES[extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-cache' });
+    res.end(body);
+  } catch {
+    res.writeHead(404);
+    res.end('not found');
+  }
+});
+await new Promise((r) => server.listen(0, '127.0.0.1', r));
+const BASE = `http://127.0.0.1:${server.address().port}/`;
+
+let failures = 0;
+function check(name, ok, detail = '') {
+  console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? `  (${detail})` : ''}`);
+  if (!ok) failures++;
+}
+
+const browser = await chromium.launch();
+const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, locale: 'it-IT', timezoneId: 'Europe/Rome' });
+const page = await context.newPage();
+const errors = [];
+page.on('pageerror', (e) => errors.push(e.message));
+await mkdir(SHOTS, { recursive: true });
+const shot = async (name, opts = {}) => {
+  await page.waitForTimeout(450);
+  await page.evaluate(() => document.getElementById('toast').replaceChildren());
+  const text = await page.evaluate(() => document.body.innerText);
+  check(`${name}: no stray "null" on screen`, !/\bnull\b/.test(text));
+  await page.screenshot({ path: join(SHOTS, `${name}.png`), ...opts });
+};
+const state = () => page.evaluate(() => JSON.parse(localStorage.getItem('diario-calorie:v1')));
+const todayKey = () => page.evaluate(() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; });
+
+// Open Food Facts answers from the test fixtures (no real network calls).
+const offSearch = await readFile(join(ROOT, 'tests/fixtures/off-search.json'), 'utf8');
+await context.route('**/cgi/search.pl**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: offSearch }));
+
+try {
+  // 1. Onboarding with the design example
+  await page.goto(BASE);
+  await page.waitForSelector('form');
+  await page.click('button:has-text("Uomo")');
+  const inputs = page.locator('form input');
+  await inputs.nth(0).fill('38');
+  await inputs.nth(1).fill('178');
+  await inputs.nth(2).fill('84');
+  await page.click('button:has-text("Moderatamente attivo")');
+  await inputs.nth(3).fill('6');
+  await page.click('button[type=submit]');
+  await page.waitForSelector('.goal');
+  const results = await page.textContent('#view');
+  check('results show 1.768 / 2.740 / 117 / 2.190', ['1.768', '2.740', '117', '2.190'].every((s) => results.includes(s)));
+  check('results show the date 15 marzo 2027', results.includes('15 marzo 2027'));
+  await page.click('[aria-label="Chiudi il suggerimento"]').catch(() => {});
+  await shot('01-fabbisogno');
+  await page.click('button:has-text("Inizia il diario")');
+  await page.waitForSelector('.total');
+
+  // 2. Add a food by search
+  await page.click('.fab');
+  await page.fill('.sheet input[type=search]', 'yogurt greco');
+  await page.waitForSelector('.sheet .r:has-text("Yogurt greco 0%")');
+  await page.waitForTimeout(900);
+  check('web results section appears', (await page.textContent('.sheet-body')).includes('Dal web'));
+  await shot('03-cerca');
+  await page.click('.sheet .r:has-text("Yogurt greco 0%")');
+  await page.waitForSelector('.grams');
+  await page.click('.sheet .seg button:has-text("Spuntini")');
+  await shot('04-grammi');
+  await page.click('.sheet-foot .btn');
+  await page.waitForSelector('.item:has-text("Yogurt greco 0%")');
+  check('search entry saved with 92 kcal', (await page.textContent('.item:has-text("Yogurt greco 0%")')).includes('92'));
+
+  // 3. Voice (headless Chromium never starts the microphone: the text fallback appears)
+  await page.click('.voicebtn');
+  await page.waitForSelector('.sheet.dark');
+  await shot('06-voce');
+  await page.waitForSelector('.sheet.dark textarea', { timeout: 8000 });
+  await page.fill('.sheet.dark textarea', SENTENCE);
+  await page.click('.sheet.dark .btn');
+  await page.waitForSelector('text=Ho capito questo');
+  const confirmBtn = await page.textContent('.sheet-foot .btn');
+  check('voice confirm: 5 foods, 500 kcal', confirmBtn.includes('5 alimenti') && confirmBtn.includes('500'), confirmBtn);
+  check('voice confirm: «due crostini» not recognised', (await page.textContent('.sheet-body')).includes('«due crostini»'));
+  await shot('07-ho-capito');
+  await page.click('.sheet-foot .btn');
+  await page.waitForTimeout(300);
+  const today = await todayKey();
+  const pranzo = ((await state()).days[today] || []).filter((e) => e.meal === 'pranzo');
+  check('voice added 5 entries to Pranzo', pranzo.length === 5, `${pranzo.length}`);
+
+  // Some past days, so Storico has something to show
+  await page.evaluate((t) => {
+    const s = JSON.parse(localStorage.getItem('diario-calorie:v1'));
+    const add = (k, meal, kcal) => (s.days[k] ||= []).push({ id: `p-${k}-${meal}`, foodId: null, name: 'Pasto', grams: null, kcal, carbs: 0, protein: 0, fat: 0, meal, at: `${k}T12:00:00` });
+    const back = (n) => { const d = new Date(`${t}T12:00:00`); d.setDate(d.getDate() - n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+    [[1, [430, 760, 190, 1030]], [2, [300, 700, 180, 1000]], [3, [380, 650, 160, 900]], [4, [360, 720, 210, 830]], [5, [410, 700, 200, 980]], [6, [350, 610, 140, 930]]]
+      .forEach(([n, k]) => ['colazione', 'pranzo', 'spuntini', 'cena'].forEach((m, i) => add(back(n), m, k[i])));
+    s.firstUse = back(6);
+    s.lastBackup = new Date().toISOString();
+    localStorage.setItem('diario-calorie:v1', JSON.stringify(s));
+  }, today);
+  await page.goto(`${BASE}#/oggi`);
+  await page.reload();
+  await page.waitForSelector('.total');
+  await shot('02-oggi');
+
+  // 4. Plan from the design likes
+  await page.goto(`${BASE}#/piano`);
+  await page.click('button:has-text("Scegli i cibi")');
+  await page.waitForSelector('.grp');
+  const names = await page.evaluate((ids) => import('./src/data/foods.js').then((m) => ids.map((id) => m.BASE_FOODS.find((f) => f.id === id).name.replace(/,\s*(crud[oa]|secch[ie]|sgocciolat[oa]|al naturale)$/i, ''))), LIKES);
+  for (const n of names) await page.click(`.chip >> text="${n}"`);
+  check('likes picker accepts the 24 design foods', (await page.textContent('.actions .btn')).includes('24 cibi'));
+  await shot('08-cosa-ti-piace');
+  await page.click('.actions .btn');
+  await page.waitForSelector('.week');
+  const plan = (await state()).plan;
+  const limits = await page.evaluate(async (p) => {
+    const { dayTotals } = await import('./src/lib/planner.js');
+    const { BASE_FOODS } = await import('./src/data/foods.js');
+    const byId = new Map(BASE_FOODS.map((f) => [f.id, f]));
+    return p.days.map((d) => dayTotals(d, byId));
+  }, plan);
+  check('plan: every day between 95% and 100% of 2.190 kcal', limits.every((t) => t.kcal <= 2190 && t.kcal >= 0.95 * 2190), limits.map((t) => t.kcal).join(' '));
+  check('plan: every day at least 117 g of protein', limits.every((t) => t.protein >= 117), limits.map((t) => t.protein).join(' '));
+  await shot('09-piano');
+  const before = ((await state()).days[today] || []).length;
+  await page.click('section[aria-label=Colazione] button:has-text("Mangiato")');
+  await page.waitForSelector('section[aria-label=Colazione] .done');
+  const after = ((await state()).days[today] || []).length;
+  check('"Mangiato" copies breakfast into the diary', after - before === plan.days[0].meals.colazione.length, `${after - before}`);
+  await page.click('button:has-text("Nuova settimana")');
+  await page.waitForSelector('.vars .r');
+  check('new week proposes at least 4 variations', (await page.$$('.vars .r')).length >= 4);
+  await shot('10-variazioni');
+  await page.click('[aria-label="Indietro"]');
+
+  // 5. History
+  await page.goto(`${BASE}#/storico`);
+  await page.waitForSelector('.days');
+  check('history shows the 7-day average', !!(await page.$('.avg')));
+  await shot('05-storico');
+
+  // 6. Offline: reload without network, the diary is still there
+  await page.goto(`${BASE}#/oggi`);
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await page.reload();
+  await page.waitForFunction(() => !!navigator.serviceWorker.controller);
+  await context.setOffline(true);
+  await page.reload();
+  await page.waitForSelector('.total', { timeout: 8000 });
+  const items = await page.$$('.item');
+  check('offline reload still shows Oggi with the entries', items.length >= 9, `${items.length} entries`);
+  await context.setOffline(false);
+
+  check('no page errors', errors.length === 0, errors.join(' | '));
+} catch (e) {
+  failures++;
+  console.log(`FAIL  ${e.message.split('\n')[0]}`);
+  await page.screenshot({ path: join(SHOTS, 'failure.png') }).catch(() => {});
+} finally {
+  await browser.close();
+  server.close();
+}
+await writeFile(join(SHOTS, 'README.md'), 'Schermate generate da `node tests/e2e/smoke.mjs` (390×844, @2x).\n');
+console.log(failures ? `\n${failures} check(s) failed` : '\nAll checks passed');
+process.exit(failures ? 1 : 0);

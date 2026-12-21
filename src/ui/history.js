@@ -1,6 +1,6 @@
 // "Storico": the last 30 days as rulers, with the 7-day average.
 import { store, navigate } from './app.js';
-import { h, ruler, topbar } from './components.js';
+import { h, ruler, topbar, put } from './components.js';
 import { computeNeeds } from '../lib/needs.js';
 import { sumValues } from '../lib/nutrition.js';
 import { dayKey, addDays, fmtInt, fmtDayShort, MEALS } from '../lib/format.js';
@@ -15,20 +15,20 @@ export function renderHistory(root) {
   const target = computeNeeds(s.profile, today).target;
   const kcalOf = (key) => sumValues(s.days[key] || []).kcal;
 
-  root.append(topbar('Storico', { left: true }));
+  put(root, topbar('Storico', { left: true }));
 
   // Average of the last 7 complete days (yesterday and the 6 before), counting only days with entries.
   const last7 = Array.from({ length: 7 }, (_, i) => addDays(today, -(i + 1))).filter((k) => (s.days[k] || []).length);
   if (last7.length >= 2) {
     const avg = Math.round(last7.reduce((sum, k) => sum + kcalOf(k), 0) / last7.length);
     const diff = avg - target;
-    root.append(h('section', { class: 'panel avg' },
+    put(root, h('section', { class: 'panel avg' },
       h('div', { class: 'small muted' }, last7.length === 7 ? 'Media degli ultimi 7 giorni' : `Media degli ultimi 7 giorni (${last7.length} con dati)`),
       h('div', { class: 'big num' }, fmtInt(avg), h('small', null, 'kcal al giorno')),
       h('div', { class: `small num ${diff > 0 ? 'over-text' : 'ok-text'}`, style: { fontWeight: '600', marginTop: '4px' } },
         diff > 0 ? `${fmtInt(diff)} kcal sopra il tuo obiettivo` : diff === 0 ? 'Esattamente il tuo obiettivo' : `${fmtInt(-diff)} kcal sotto il tuo obiettivo`)));
   } else {
-    root.append(h('p', { class: 'note', style: { margin: '4px 2px 0' } }, 'Dopo qualche giorno di diario qui vedrai anche la media della settimana.'));
+    put(root, h('p', { class: 'note', style: { margin: '4px 2px 0' } }, 'Dopo qualche giorno di diario qui vedrai anche la media della settimana.'));
   }
 
   const first = s.firstUse && s.firstUse < today ? s.firstUse : today;
@@ -38,7 +38,7 @@ export function renderHistory(root) {
     if (k < first && !(s.days[k] || []).length) break;
     keys.push(k);
   }
-  root.append(h('div', { class: 'panel days num' }, keys.map((k) => {
+  put(root, h('div', { class: 'panel days num' }, keys.map((k) => {
     const entries = s.days[k] || [];
     const segs = MEALS.map((m) => ({ meal: m, kcal: sumValues(entries.filter((e) => e.meal === m)).kcal }));
     const total = segs.reduce((x, y) => x + y.kcal, 0);

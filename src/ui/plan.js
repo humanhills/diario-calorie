@@ -1,6 +1,6 @@
 // "Piano": likes picker, the week, swaps and the weekly variations.
 import { store, commit, navigate, rerender, toast, openSheet, sheetLayout } from './app.js';
-import { h, icon, ruler, topbar, MEAL_COLOR } from './components.js';
+import { h, icon, ruler, topbar, MEAL_COLOR, put } from './components.js';
 import { entryTime } from './add.js';
 import { GROUPS } from '../data/foods.js';
 import { buildWeek, checkLikes, dayTotals, swapItem, proposeVariations, applyVariations, resolveWeek } from '../lib/planner.js';
@@ -57,7 +57,7 @@ export function refreshPlanTargets() {
 
 // ---------- empty state ----------
 function renderEmpty(root) {
-  root.append(
+  put(root, 
     topbar('Piano', { left: true }),
     h('div', { class: 'panel pad stack', style: { marginTop: '8px', padding: '22px 18px' } },
       h('h2', { style: { fontSize: '20px', fontWeight: '700' } }, 'Crea il tuo piano settimanale'),
@@ -81,13 +81,13 @@ function renderLikes(root) {
   const go = h('button', { class: 'btn', type: 'button' });
   const editing = !!store.state.plan;
 
-  root.append(
+  put(root, 
     topbar('Cosa ti piace?', { back: () => (editing ? navigate('piano') : history.back()) }),
     h('p', { class: 'small muted', style: { lineHeight: '1.45' } }, 'Tocca i cibi che mangi volentieri. Il piano userà solo questi.'));
   for (const g of GROUPS) {
     const list = foods.filter((f) => f.group === g.id).sort((a, b) => a.name.localeCompare(b.name, 'it'));
     if (!list.length) continue;
-    root.append(h('p', { class: 'grp' }, g.label), h('div', { class: 'chips' }, list.map((f) => {
+    put(root, h('p', { class: 'grp' }, g.label), h('div', { class: 'chips' }, list.map((f) => {
       const c = h('button', { class: 'chip', type: 'button', 'aria-pressed': String(chosen.has(f.id)) }, shortName(f.name));
       c.addEventListener('click', () => {
         if (chosen.has(f.id)) chosen.delete(f.id); else chosen.add(f.id);
@@ -97,8 +97,8 @@ function renderLikes(root) {
       return c;
     })));
   }
-  root.append(h('p', { class: 'note', style: { marginTop: '18px' } }, DISCLAIMER));
-  root.append(h('div', { class: 'actions', style: { flexDirection: 'column', background: 'linear-gradient(transparent, var(--bg) 22%)', paddingTop: '22px', bottom: 'calc(var(--tabbar-h) + var(--safe-b))', paddingBottom: '12px' } }, status, go));
+  put(root, h('p', { class: 'note', style: { marginTop: '18px' } }, DISCLAIMER));
+  put(root, h('div', { class: 'actions', style: { flexDirection: 'column', background: 'linear-gradient(transparent, var(--bg) 22%)', paddingTop: '22px', bottom: 'calc(var(--tabbar-h) + var(--safe-b))', paddingBottom: '12px' } }, status, go));
   root.style.paddingBottom = 'calc(var(--tabbar-h) + var(--safe-b) + 150px)';
 
   function update() {
@@ -136,17 +136,17 @@ function renderPlan(root) {
   if (!plan.days.some((d) => d.date === ui.selected)) ui.selected = plan.days.some((d) => d.date === today) ? today : plan.days[0].date;
   const day = plan.days.find((d) => d.date === ui.selected);
 
-  root.append(
+  put(root, 
     topbar('Piano', { left: true, right: h('button', { class: 'link small', type: 'button', onclick: () => { ui.proposal = null; navigate('piano', 'variazioni'); } }, 'Nuova settimana') }),
     h('p', { class: 'small muted', style: { marginTop: '-4px' } }, `Settimana ${plan.number} · ${rangeText(plan.start)}`));
 
   if (today > last) {
-    root.append(h('div', { class: 'banner' }, h('div', { class: 'grow' }, h('b', null, 'La settimana è finita. '), 'Ti propongo qualche cambio per la prossima.'),
+    put(root, h('div', { class: 'banner' }, h('div', { class: 'grow' }, h('b', null, 'La settimana è finita. '), 'Ti propongo qualche cambio per la prossima.'),
       h('button', { class: 'mini solid', type: 'button', onclick: () => { ui.proposal = null; navigate('piano', 'variazioni'); } }, 'Vedi')));
   }
-  for (const p of store.state.planProblems || []) root.append(h('div', { class: 'banner warn' }, h('div', { class: 'grow' }, p, ' ', h('a', { class: 'link', href: '#/piano/cibi' }, 'Modifica cibi'))));
+  for (const p of store.state.planProblems || []) put(root, h('div', { class: 'banner warn' }, h('div', { class: 'grow' }, p, ' ', h('a', { class: 'link', href: '#/piano/cibi' }, 'Modifica cibi'))));
 
-  root.append(h('div', { class: 'week num', role: 'group', 'aria-label': 'Giorni della settimana' }, plan.days.map((d) => h('button', {
+  put(root, h('div', { class: 'week num', role: 'group', 'aria-label': 'Giorni della settimana' }, plan.days.map((d) => h('button', {
     type: 'button', class: d.date === today ? 'today' : null, 'aria-pressed': String(d.date === ui.selected), 'aria-label': fmtDayShort(d.date),
     onclick: () => { ui.selected = d.date; rerender(); },
   }, weekdayLetter(d.date), h('b', null, String(keyToDate(d.date).getDate()))))));
@@ -154,7 +154,7 @@ function renderPlan(root) {
   const tot = dayTotals(day, foods);
   const mealK = Object.fromEntries(MEALS.map((m) => [m, dayTotals({ meals: { [m]: day.meals[m] } }, foods).kcal]));
   const pOk = tot.protein >= t.protein;
-  root.append(h('div', { class: 'panel dsum' },
+  put(root, h('div', { class: 'panel dsum' },
     h('div', { class: 't num' },
       h('span', null, h('b', null, fmtInt(tot.kcal)), ` di ${fmtInt(t.target)} kcal`),
       h('span', { class: 'pok', style: pOk ? null : { color: 'var(--over)' } }, pOk ? icon('check') : null, `Proteine ${fmtInt(tot.protein)} / ${fmtInt(t.protein)} g`)),
@@ -173,10 +173,10 @@ function renderPlan(root) {
     if (day.eaten?.[meal]) eat.append(h('span', { class: 'done' }, icon('check'), 'Nel diario'));
     else if (day.date <= today) eat.append(h('button', { class: 'mini solid', type: 'button', onclick: () => markEaten(day.date, meal) }, 'Mangiato'));
     if (eat.childNodes.length) panel.append(eat);
-    root.append(panel);
+    put(root, panel);
   }
 
-  root.append(
+  put(root, 
     h('p', { class: 'center', style: { marginTop: '18px' } }, h('a', { class: 'link', href: '#/piano/cibi' }, 'Modifica cibi')),
     h('p', { class: 'note', style: { marginTop: '14px' } }, DISCLAIMER));
 }
@@ -247,7 +247,7 @@ function renderVariations(root) {
   const avgLine = h('p', { class: 'small', style: { display: 'flex', justifyContent: 'space-between', margin: '14px 2px', gap: '8px' } });
   const apply = h('button', { class: 'btn', type: 'button' });
   const list = h('div', { class: 'panel list vars', style: { marginTop: '12px' } });
-  root.append(
+  put(root, 
     topbar(`Settimana ${next.number}`, { back: () => navigate('piano') }),
     h('p', { class: 'small', style: { lineHeight: '1.45' } },
       h('b', null, variations.length === 1 ? '1 cambio per variare. ' : `${variations.length} cambi per variare. `),

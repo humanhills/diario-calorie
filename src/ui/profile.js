@@ -2,7 +2,7 @@
 import { store, navigate, commit, rerender, toast, confirmSheet } from './app.js';
 import { refreshPlanTargets } from './plan.js';
 import { exportBackup, parseBackup, emptyState } from '../lib/store.js';
-import { h, icon, numberField, segmented, choices, topbar } from './components.js';
+import { h, icon, numberField, segmented, choices, topbar, put } from './components.js';
 import { ACTIVITY, RATES, computeNeeds } from '../lib/needs.js';
 import { dayKey, addDays, fmtInt, fmtNum, fmtDateFull } from '../lib/format.js';
 
@@ -114,7 +114,7 @@ function renderForm(root, { editing }) {
     navigate('profilo', editing ? null : 'risultati');
   });
 
-  root.append(
+  put(root, 
     editing
       ? topbar('Modifica profilo', { back: () => history.back() })
       : h('div', { class: 'stack', style: { padding: '18px 2px 8px' } },
@@ -136,7 +136,7 @@ function showErr(el, msg) {
 export function renderResults(root) {
   document.getElementById('tabbar').hidden = true;
   root.classList.add('no-tabs');
-  root.append(
+  put(root, 
     topbar('Il tuo fabbisogno', { back: () => navigate('profilo', 'modifica') }),
     installHint(),
     ...needsBlocks(),
@@ -145,7 +145,7 @@ export function renderResults(root) {
 }
 
 export function renderProfile(root) {
-  root.append(
+  put(root, 
     topbar('Profilo', { left: true }),
     ...needsBlocks(),
     dataSection(),

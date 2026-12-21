@@ -1,6 +1,6 @@
 // Voice entry: listening sheet (or text fallback) and the "Ho capito questo" confirm sheet.
 import { store, commit, openSheet, sheetLayout, rerender, toast, currentRoute } from './app.js';
-import { h, icon, segmented } from './components.js';
+import { h, icon, segmented, put } from './components.js';
 import { openAddSheet, openGramsSheet, entryTime, saveWebFood } from './add.js';
 import { parseUtterance } from '../lib/voice-parse.js';
 import { valuesFor } from '../lib/nutrition.js';
@@ -139,7 +139,7 @@ export function openConfirm(text, day = dayKey()) {
     const list = h('div');
     const main = h('button', { class: 'btn', type: 'button' });
     foot.append(main);
-    body.append(
+    put(body, 
       h('p', { class: 'small muted', style: { margin: '0 2px 12px' } }, `«${text}»`),
       segmented(MEALS.map((m) => ({ value: m, label: MEAL_LABEL[m] })), meal, (m) => { meal = m; }, { small: true, label: 'Pasto' }),
       list);
