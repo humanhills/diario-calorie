@@ -74,6 +74,13 @@ const NEEDS = {
   frutta: { n: 2, text: (k) => (k === 1 ? '1 frutto' : `${k} frutti`), count: (fs) => fs.filter((f) => f.roles.includes('frutta')).length },
 };
 
+const LIKE_DIETS = [
+  { value: 'tutti', label: 'Tutti' },
+  { value: 'vegetariani', label: 'Vegetariani' },
+  { value: 'vegani', label: 'Vegani' },
+];
+let likesDiet = 'tutti';
+
 function renderLikes(root) {
   const chosen = new Set(store.state.likes);
   const foods = store.allFoods().filter(isPlanFood);
@@ -84,18 +91,30 @@ function renderLikes(root) {
   put(root, 
     topbar('Cosa ti piace?', { back: () => (editing ? navigate('piano') : history.back()) }),
     h('p', { class: 'small muted', style: { lineHeight: '1.45' } }, 'Tocca i cibi che mangi volentieri. Il piano userà solo questi.'));
-  for (const g of GROUPS) {
-    const list = foods.filter((f) => f.group === g.id).sort((a, b) => a.name.localeCompare(b.name, 'it'));
-    if (!list.length) continue;
-    put(root, h('p', { class: 'grp' }, g.label), h('div', { class: 'chips' }, list.map((f) => {
-      const c = h('button', { class: 'chip', type: 'button', 'aria-pressed': String(chosen.has(f.id)) }, shortName(f.name));
-      c.addEventListener('click', () => {
-        if (chosen.has(f.id)) chosen.delete(f.id); else chosen.add(f.id);
-        c.setAttribute('aria-pressed', String(chosen.has(f.id)));
-        update();
-      });
-      return c;
-    })));
+  const groupsEl = h('div');
+  const dietChips = LIKE_DIETS.map((d) => h('button', { class: 'chip', type: 'button', 'data-diet': d.value, 'aria-pressed': String(likesDiet === d.value), onclick: () => {
+    likesDiet = d.value;
+    for (const c of dietChips) c.setAttribute('aria-pressed', String(c.dataset.diet === likesDiet));
+    fillGroups();
+  } }, d.label));
+  put(root, h('div', { class: 'chips', role: 'group', 'aria-label': 'Mostra', style: { marginTop: '12px' } }, dietChips), groupsEl);
+  fillGroups();
+  function fillGroups() {
+    groupsEl.replaceChildren();
+    const shown = foods.filter((f) => likesDiet === 'tutti' || f.diet === 'vegano' || (likesDiet === 'vegetariani' && f.diet === 'vegetariano'));
+    for (const g of GROUPS) {
+      const list = shown.filter((f) => f.group === g.id).sort((a, b) => a.name.localeCompare(b.name, 'it'));
+      if (!list.length) continue;
+      put(groupsEl, h('p', { class: 'grp' }, g.label), h('div', { class: 'chips' }, list.map((f) => {
+        const c = h('button', { class: 'chip', type: 'button', 'aria-pressed': String(chosen.has(f.id)) }, shortName(f.name));
+        c.addEventListener('click', () => {
+          if (chosen.has(f.id)) chosen.delete(f.id); else chosen.add(f.id);
+          c.setAttribute('aria-pressed', String(chosen.has(f.id)));
+          update();
+        });
+        return c;
+      })));
+    }
   }
   put(root, h('p', { class: 'note', style: { marginTop: '18px' } }, DISCLAIMER));
   put(root, h('div', { class: 'actions', style: { flexDirection: 'column', background: 'linear-gradient(transparent, var(--bg) 22%)', paddingTop: '22px', bottom: 'calc(var(--tabbar-h) + var(--safe-b))', paddingBottom: '12px' } }, status, go));

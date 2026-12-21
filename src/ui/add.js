@@ -26,7 +26,7 @@ export function entryFood(e) {
   if (!(e.grams > 0)) return null;
   const k = 100 / e.grams;
   const r1 = (n) => Math.round(n * k * 10) / 10;
-  return { id: null, name: e.name, kcal: Math.round(e.kcal * k), carbs: r1(e.carbs), protein: r1(e.protein), fat: r1(e.fat), portion: null, step: null, source: 'entry' };
+  return { id: null, name: e.name, kcal: Math.round(e.kcal * k), carbs: r1(e.carbs), protein: r1(e.protein), fat: r1(e.fat), salt: e.salt == null ? null : Math.round(e.salt * k * 100) / 100, portion: null, step: null, source: 'entry' };
 }
 
 export function portionText(portion) {
@@ -34,8 +34,21 @@ export function portionText(portion) {
   return `${label} · ${fmtNum(portion.grams)} g`;
 }
 
+const MEAL_ICON = { colazione: 'sun', pranzo: 'plate', spuntini: 'apple', cena: 'moon' };
+const DIET_LABEL = { vegano: 'Vegano', vegetariano: 'Vegetariano' };
+
 function mealPicker(current, onChange) {
-  return segmented(MEALS.map((m) => ({ value: m, label: MEAL_LABEL[m] })), current, onChange, { small: true, label: 'Pasto' });
+  return segmented(MEALS.map((m) => ({ value: m, label: MEAL_LABEL[m], icon: MEAL_ICON[m] })), current, onChange, { small: true, label: 'Pasto', cls: 'mealpick' });
+}
+
+// Salt in g: two decimals under 0,1 g (0,02 g), otherwise one.
+export function fmtSalt(x) {
+  return `${x > 0 && x < 0.1 ? fmtDec(x, 2) : fmtDec(x, 1)} g`;
+}
+
+// Prefill for an optional salt field (keeps 0,02 instead of rounding to 0).
+function setSalt(field, x) {
+  field.input.value = x == null ? '' : String(x).replace('.', ',');
 }
 
 function afterRefresh() {
@@ -87,12 +100,48 @@ function foodRow(food, onPick, { note, star = true } = {}) {
   return row;
 }
 
+// ---------- add choice ----------
+const METHODS = [
+  { id: 'voce', icon: 'mic', title: 'Voce', text: 'Dimmi cosa hai mangiato' },
+  { id: 'barcode', icon: 'barcode', title: 'Codice a barre', text: 'Inquadra la confezione' },
+  { id: 'cerca', icon: 'search', title: 'Cerca', text: 'Nei tuoi alimenti e sul web' },
+  { id: 'mano', icon: 'pencil', title: 'A mano', text: 'Scrivi nome e valori' },
+];
+
+// How to add a food: voice, barcode, search or by hand, for the chosen meal.
+export function openAddChoice({ day = dayKey(), meal = mealForHour(new Date().getHours()) } = {}) {
+  return openSheet((sheet, close) => {
+    const { head, body, foot } = sheetLayout(sheet, close, '');
+    foot.remove();
+    const h2 = head.querySelector('h2');
+    let mealNow = meal;
+    const title = () => h2.replaceChildren('Aggiungi a ', h('em', null, MEAL_LABEL[mealNow]));
+    title();
+    const last = store.state.lastAddMethod || 'cerca';
+    put(body,
+      mealPicker(mealNow, (m) => { mealNow = m; title(); }),
+      h('div', { class: 'methods' }, METHODS.map((m) => h('button', {
+        class: `method${m.id === last ? ' featured' : ''}`, type: 'button', 'data-method': m.id, onclick: () => pick(m.id),
+      }, h('span', { class: 'big' }, icon(m.icon)), h('b', null, m.title), h('span', { class: 't' }, m.text)))),
+      h('p', { class: 'note center', style: { marginTop: '14px' } }, 'Dopo ogni scelta vedi i valori per 100 g e scrivi i grammi che hai mangiato.'));
+
+    function pick(id) {
+      if (store.state.lastAddMethod !== id) commit((s) => { s.lastAddMethod = id; });
+      close();
+      const ctx = { day, meal: mealNow };
+      if (id === 'cerca') openAddSheet(ctx);
+      else if (id === 'mano') openManualSheet(ctx);
+      else if (id === 'barcode') {
+        import('./scan.js').then((m) => m.openScan(ctx)).catch(() => toast('Il lettore di codici a barre non è disponibile.'));
+      } else {
+        import('./voice.js').then((m) => m.openVoice(ctx)).catch(() => toast('La voce non è ancora disponibile.'));
+      }
+    }
+  }, { label: 'Aggiungi cibo' });
+}
+
 // ---------- search sheet ----------
 // onChoose(food, grams): pick a food for the caller instead of saving an entry (voice confirm).
-// How to add a food (voice, barcode, search, by hand). For now: the search sheet.
-export function openAddChoice({ day = dayKey(), meal = mealForHour(new Date().getHours()) } = {}) {
-  return openAddSheet({ day, meal });
-}
 
 export function openAddSheet({ day = dayKey(), meal, query = '', onChoose } = {}) {
   return openSheet((sheet, close) => {
@@ -203,17 +252,17 @@ export function openGramsSheet({ food, day = dayKey(), meal, entry, onDone, onCh
     const chips = chipDefs.map((c) => h('button', { class: 'chip', type: 'button', 'aria-pressed': 'false', onclick: () => setGrams(c.g) }, c.label));
 
     const tbody = h('tbody');
-    const thGrams = h('th');
+    const thGrams = h('th', { class: 'hl' });
     const after = h('div', { style: { marginTop: '18px' } });
     const main = h('button', { class: 'btn', type: 'button' });
 
     put(body, 
-      h('div', { style: { margin: '2px 2px 14px' } },
-        h('h2', { style: { fontSize: '22px', fontWeight: '700', letterSpacing: '-.01em', lineHeight: '1.25' } }, food.name),
-        h('p', { class: 'small muted', style: { marginTop: '4px' } }, sourceLine(food))),
+      h('div', { class: 'food-h' }, h('div', { class: 'grow' },
+        h('h2', null, food.name),
+        h('p', { class: 'sub' }, sourceLine(food), DIET_LABEL[food.diet] ? h('span', { class: 'vg' }, icon('leaf'), DIET_LABEL[food.diet]) : null))),
       h('div', { class: 'panel grams' }, minus, h('div', { style: { display: 'flex', alignItems: 'baseline', flex: '1', justifyContent: 'center' } }, input, h('span', { class: 'u' }, 'g')), plus),
       h('div', { class: 'chips', style: { marginTop: '10px' } }, chips),
-      h('div', { class: 'panel pad', style: { marginTop: '14px' } }, h('table', { class: 'label-table num' }, h('thead', null, h('tr', null, h('th'), thGrams, h('th', null, 'Per 100 g'))), tbody)),
+      h('div', { class: 'panel pad', style: { marginTop: '14px' } }, h('table', { class: 'label-table ntab num' }, h('thead', null, h('tr', null, h('th', null, 'Valori'), h('th', null, 'per 100 g'), thGrams)), tbody)),
       onChoose ? null : h('p', { class: 'section-title' }, 'Pasto'),
       onChoose ? null : mealPicker(mealNow, (m) => { mealNow = m; refresh(); }),
       onChoose ? null : after,
@@ -242,13 +291,19 @@ export function openGramsSheet({ food, day = dayKey(), meal, entry, onDone, onCh
       input.style.width = `${Math.max(3, input.value.length + 0.5)}ch`;
       for (const [i, c] of chipDefs.entries()) chips[i].setAttribute('aria-pressed', String(g === c.g));
       const v = g ? valuesFor(food, g) : null;
-      thGrams.textContent = g ? `Per ${fmtNum(g)} g` : 'Per —';
-      const cell = (x, unit, dec) => (x == null ? '—' : dec ? `${fmtDec(x)} ${unit}` : `${fmtInt(x)} ${unit}`);
+      thGrams.textContent = g ? `per ${fmtNum(g)} g` : 'per — g';
+      const sw = (c) => { const i = h('i'); i.style.background = c; return i; };
+      const saltKnown = food.salt != null;
+      const row = (color, name, per100, perG) => h('tr', null, h('td', null, sw(color), name),
+        h('td', { class: per100 == null ? 'na' : 'p' }, per100 ?? 'non indicato'),
+        h('td', { class: per100 == null ? 'na' : 'hl' }, per100 == null ? 'non indicato' : (perG ?? '—')));
+      const gr = (x) => (x == null ? null : `${fmtDec(x)} g`);
       tbody.replaceChildren(
-        h('tr', { class: 'en' }, h('td', null, 'Energia'), h('td', null, cell(v?.kcal, 'kcal')), h('td', { class: 'p' }, `${fmtInt(food.kcal)} kcal`)),
-        h('tr', null, h('td', null, 'Carboidrati'), h('td', null, cell(v?.carbs, 'g', 1)), h('td', { class: 'p' }, `${fmtDec(food.carbs || 0)} g`)),
-        h('tr', null, h('td', null, 'Proteine'), h('td', null, cell(v?.protein, 'g', 1)), h('td', { class: 'p' }, `${fmtDec(food.protein || 0)} g`)),
-        h('tr', null, h('td', null, 'Grassi'), h('td', null, cell(v?.fat, 'g', 1)), h('td', { class: 'p' }, `${fmtDec(food.fat || 0)} g`)));
+        row('var(--orange)', 'Calorie', `${fmtInt(food.kcal)} kcal`, v ? `${fmtInt(v.kcal)} kcal` : null),
+        row('var(--carb)', 'Carboidrati', gr(food.carbs || 0), gr(v?.carbs)),
+        row('var(--prot)', 'Proteine', gr(food.protein || 0), gr(v?.protein)),
+        row('var(--fat)', 'Grassi', gr(food.fat || 0), gr(v?.fat)),
+        row('var(--salt)', 'Sale', saltKnown ? fmtSalt(food.salt) : null, v && saltKnown ? fmtSalt(v.salt) : null));
       // the day after this change
       const target = computeNeeds(store.state.profile, dayKey()).target;
       const others = (store.state.days[day] || []).filter((e) => e.id !== entry?.id);
@@ -310,8 +365,10 @@ export function openManualSheet({ day = dayKey(), meal, name = '', entry, onDone
     const carbs = numberField({ label: 'Carboidrati', value: entry?.carbs, unit: 'g', min: 0, max: 1000, decimals: 1, placeholder: '0' });
     const protein = numberField({ label: 'Proteine', value: entry?.protein, unit: 'g', min: 0, max: 1000, decimals: 1, placeholder: '0' });
     const fat = numberField({ label: 'Grassi', value: entry?.fat, unit: 'g', min: 0, max: 1000, decimals: 1, placeholder: '0' });
+    const salt = numberField({ label: 'Sale', unit: 'g', min: 0, max: 100, decimals: 2, placeholder: '0', error: 'Da 0 a 100 g, al massimo due decimali' });
+    setSalt(salt, entry?.salt || null);
     const grams = numberField({ label: 'Quanti grammi hai mangiato', unit: 'g', min: 1, max: 5000, decimals: 1, error: 'Inserisci i grammi, da 1 a 5.000' });
-    const intro = h('p', { class: 'note' }, 'Scrivi i valori della porzione che hai mangiato. Carboidrati, proteine e grassi sono facoltativi.');
+    const intro = h('p', { class: 'note' }, 'Scrivi i valori della porzione che hai mangiato. Carboidrati, proteine, grassi e sale sono facoltativi.');
     const check = h('span', { class: 'check', role: 'checkbox', 'aria-checked': 'false' }, icon('check'));
     const saveRow = h('button', { type: 'button', class: 'choice', style: { alignItems: 'center' } }, check,
       h('div', null, h('b', null, 'Salva tra i miei alimenti'), h('span', null, 'Allora scrivi i valori per 100 g, come sull\u2019etichetta')));
@@ -324,13 +381,13 @@ export function openManualSheet({ day = dayKey(), meal, name = '', entry, onDone
       grams.el.hidden = !per100;
       intro.textContent = per100
         ? 'Scrivi i valori per 100 g e i grammi che hai mangiato: il calcolo lo faccio io.'
-        : 'Scrivi i valori della porzione che hai mangiato. Carboidrati, proteine e grassi sono facoltativi.';
+        : 'Scrivi i valori della porzione che hai mangiato. Carboidrati, proteine, grassi e sale sono facoltativi.';
       kcal.el.querySelector('.lbl').textContent = per100 ? 'Calorie per 100 g' : 'Calorie';
     }
 
     put(body, h('div', { class: 'stack' },
       nameField, intro, kcal.el,
-      h('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '10px' } }, carbs.el, protein.el, fat.el),
+      h('div', { class: 'grid-2' }, carbs.el, protein.el, fat.el, salt.el),
       editing ? null : saveRow,
       grams.el,
       h('p', { class: 'section-title' }, 'Pasto'),
@@ -358,19 +415,21 @@ export function openManualSheet({ day = dayKey(), meal, name = '', entry, onDone
       const c = optional(carbs);
       const p = optional(protein);
       const f = optional(fat);
+      const sa = optional(salt);
+      const saltGiven = !!salt.input.value.trim();
       const g = per100 ? grams.check() : null;
-      if (!nm || k == null || c == null || p == null || f == null || (per100 && g == null)) return;
+      if (!nm || k == null || c == null || p == null || f == null || sa == null || (per100 && g == null)) return;
 
       if (editing) {
-        commit((s) => updateEntry(s, day, entry.id, { name: nm, kcal: Math.round(k), carbs: c, protein: p, fat: f, meal: mealNow }));
+        commit((s) => updateEntry(s, day, entry.id, { name: nm, kcal: Math.round(k), carbs: c, protein: p, fat: f, salt: sa, meal: mealNow }));
         toast('Modifica salvata');
       } else if (per100) {
-        const food = { id: newId('u'), name: nm, group: 'altro', roles: [], kcal: Math.round(k), carbs: c, protein: p, fat: f, portion: null, min: null, max: null, step: null, synonyms: [], source: 'user' };
+        const food = { id: newId('u'), name: nm, group: 'altro', roles: [], kcal: Math.round(k), carbs: c, protein: p, fat: f, salt: saltGiven ? sa : null, portion: null, min: null, max: null, step: null, synonyms: [], source: 'user' };
         const e = { id: newId('e'), foodId: food.id, name: nm, grams: g, ...valuesFor(food, g), meal: mealNow, at: entryTime(day, mealNow) };
         commit((s) => { s.foods.push(food); addEntry(s, e); });
         toast(`Aggiunto e salvato tra i tuoi alimenti: ${nm}`);
       } else {
-        const e = { id: newId('e'), foodId: null, name: nm, grams: null, kcal: Math.round(k), carbs: c, protein: p, fat: f, meal: mealNow, at: entryTime(day, mealNow) };
+        const e = { id: newId('e'), foodId: null, name: nm, grams: null, kcal: Math.round(k), carbs: c, protein: p, fat: f, salt: sa, meal: mealNow, at: entryTime(day, mealNow) };
         commit((s) => addEntry(s, e));
         toast(`Aggiunto a ${MEAL_LABEL[mealNow]}: ${nm}`);
       }

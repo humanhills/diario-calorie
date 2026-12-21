@@ -20,7 +20,8 @@ async function micPermission() {
   }
 }
 
-export function openVoice({ day = dayKey() } = {}) {
+// meal: the meal chosen before speaking; a meal named in the sentence wins.
+export function openVoice({ day = dayKey(), meal: mealHint = null } = {}) {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   openSheet((sheet, close) => {
     const head = h('div', { class: 'sheet-head' }, h('h2', { class: 'sr-only' }, 'Dimmi cosa hai mangiato'),
@@ -48,7 +49,7 @@ export function openVoice({ day = dayKey() } = {}) {
       if (finished) return;
       finished = true;
       close();
-      openConfirm(text.trim(), day);
+      openConfirm(text.trim(), day, mealHint);
     }
 
     function fallback(reason) {
@@ -150,9 +151,9 @@ export function openVoice({ day = dayKey() } = {}) {
 }
 
 // ---------- confirm ----------
-export function openConfirm(text, day = dayKey()) {
+export function openConfirm(text, day = dayKey(), mealHint = null) {
   const parsed = parseUtterance(text, store.allFoods(), new Date().getHours());
-  let meal = parsed.meal;
+  let meal = parsed.mealSaid || !mealHint ? parsed.meal : mealHint;
   const items = parsed.items.map((x) => ({ ...x, key: newId('v') }));
   const unknown = [...parsed.unknown];
 

@@ -123,10 +123,10 @@ export function numberField({ label, value, unit, min, max, decimals = 0, hint, 
 }
 
 // Segmented control. options: [{ value, label }]
-export function segmented(options, current, onChange, { small = false, label } = {}) {
-  const el = h('div', { class: small ? 'seg small' : 'seg', role: 'group', 'aria-label': label });
+export function segmented(options, current, onChange, { small = false, label, cls = '' } = {}) {
+  const el = h('div', { class: `seg${small ? ' small' : ''}${cls ? ` ${cls}` : ''}`, role: 'group', 'aria-label': label });
   const buttons = options.map((o) => {
-    const b = h('button', { type: 'button', 'aria-pressed': String(o.value === current) }, o.label);
+    const b = h('button', { type: 'button', 'aria-pressed': String(o.value === current) }, o.icon ? icon(o.icon) : null, o.label);
     b.addEventListener('click', () => {
       for (const x of buttons) x.setAttribute('aria-pressed', String(x === b));
       onChange(o.value);
@@ -237,7 +237,7 @@ export function gauge({ eaten, target, full = false }) {
   g.append(svg, h('div', { class: 'mid' }, mid, h('span', null, 'kcal', h('br'), over ? 'in più' : 'rimaste')));
   const eatenB = h('b', { class: 'num' }, fmtInt(e));
   const targetB = h('b', { class: 'num' }, fmtInt(target));
-  wrap.append(h('div', { class: 'kc' },
+  wrap.append(h('div', { class: 'gauge-row' },
     h('div', { class: 'side side-l' }, h('span', { class: 'sic' }, icon('fork')), eatenB, h('span', null, 'mangiate')),
     g,
     h('div', { class: 'side side-r' }, h('span', { class: 'sic' }, icon('target')), targetB, h('span', null, 'il tuo limite'))));
@@ -255,7 +255,7 @@ export function gauge({ eaten, target, full = false }) {
 export function tiles(options, value, onChange, { label } = {}) {
   const el = h('div', { class: 'tiles', role: 'group', 'aria-label': label });
   const buttons = options.map((o) => {
-    const b = h('button', { type: 'button', class: 'tile', 'aria-pressed': String(o.value === value) }, o.icon ? icon(o.icon) : null, o.label);
+    const b = h('button', { type: 'button', class: 'tile', 'data-value': o.value, 'aria-pressed': String(o.value === value) }, o.icon ? icon(o.icon) : null, o.label);
     b.addEventListener('click', () => {
       for (const x of buttons) x.setAttribute('aria-pressed', String(x === b));
       onChange(o.value);

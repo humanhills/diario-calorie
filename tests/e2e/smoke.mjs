@@ -96,8 +96,14 @@ try {
   check('4 rings: Carboidrati, Proteine, Grassi, Sale', (await page.$$('.ring')).length === 4 && ringLabels.join() === 'Carboidrati,Proteine,Grassi,Sale', ringLabels.join());
   check('header links to Storico and Profilo', !!(await page.$('#open-history')) && !!(await page.$('#open-profile')));
 
-  // 2. Add a food by search
+  // 2. Add a food by search: the add button opens the choice of method
   await page.click('#add-food');
+  await page.waitForSelector('.sheet .method');
+  const methods = await page.$$eval('.sheet .method', (els) => els.map((e) => e.dataset.method));
+  check('add choice: 4 methods (voce, barcode, cerca, mano)', methods.join() === 'voce,barcode,cerca,mano', methods.join());
+  check('add choice: title "Aggiungi a …" with meal pills', /Aggiungi a /.test(await page.textContent('.sheet-head')) && (await page.$$('.sheet .seg button')).length === 4);
+  await shot('03a-scelta');
+  await page.click('.sheet .method[data-method=cerca]');
   await page.fill('.sheet input[type=search]', 'yogurt greco');
   await page.waitForSelector('.sheet .r:has-text("Yogurt greco 0%")');
   await page.waitForTimeout(900);
@@ -106,7 +112,13 @@ try {
   await page.click('.sheet .r:has-text("Yogurt greco 0%")');
   await page.waitForSelector('.grams');
   await page.click('.sheet .seg button:has-text("Spuntini")');
+  await page.fill('.sheet .grams input', '150');
+  const heads = await page.$$eval('.sheet .ntab th', (els) => els.map((e) => e.textContent.trim()));
+  const rows = await page.$$eval('.sheet .ntab td:first-child', (els) => els.map((e) => e.textContent.trim()));
+  check('grams sheet: columns "per 100 g" and "per 150 g"', heads.includes('per 100 g') && heads.includes('per 150 g'), heads.join('|'));
+  check('grams sheet: a "Sale" row', rows.includes('Sale'), rows.join('|'));
   await shot('04-grammi');
+  await page.fill('.sheet .grams input', '170');
   await page.click('.sheet-foot .btn');
   await page.waitForSelector('.item:has-text("Yogurt greco 0%")');
   check('search entry saved with 92 kcal', (await page.textContent('.item:has-text("Yogurt greco 0%")')).includes('92'));
@@ -200,6 +212,16 @@ try {
   check('new week proposes at least 4 variations', (await page.$$('.vars .r')).length >= 4);
   await shot('10-variazioni');
   await page.click('[aria-label="Indietro"]');
+
+  // 4b. Alimenti: diet filters
+  await page.goto(`${BASE}#/alimenti`);
+  await page.waitForSelector('.tile[data-value=vegani]');
+  await page.click('.tile[data-value=vegani]');
+  await page.waitForTimeout(150);
+  const veganList = await page.textContent('#view');
+  check('Alimenti "Vegani" lists Tempeh and not Petto di pollo', veganList.includes('Tempeh') && !veganList.includes('Petto di pollo'));
+  await shot('08b-alimenti-vegani');
+  await page.click('.tile[data-value=tutti]');
 
   // 5. History
   await page.goto(`${BASE}#/storico`);

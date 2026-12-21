@@ -1,6 +1,6 @@
 // "Alimenti": the food list, favourites and the food editor.
 import { store, commit, openSheet, sheetLayout, rerender, toast, confirmSheet } from './app.js';
-import { h, icon, numberField, topbar, put } from './components.js';
+import { h, icon, numberField, topbar, tiles, put } from './components.js';
 import { portionText } from './add.js';
 import { GROUPS, BASE_FOODS } from '../data/foods.js';
 import { searchFoods } from '../lib/search.js';
@@ -9,10 +9,12 @@ import { newId } from '../lib/store.js';
 import { fmtInt } from '../lib/format.js';
 
 const FILTERS = [
-  { id: 'tutti', label: 'Tutti' },
-  { id: 'preferiti', label: 'Preferiti' },
-  { id: 'miei', label: 'Miei' },
-  { id: 'web', label: 'Dal web' },
+  { value: 'tutti', label: 'Tutti', icon: 'foods' },
+  { value: 'preferiti', label: 'Preferiti', icon: 'star' },
+  { value: 'vegani', label: 'Vegani', icon: 'leaf' },
+  { value: 'vegetariani', label: 'Vegetariani', icon: 'milk' },
+  { value: 'miei', label: 'Miei', icon: 'user' },
+  { value: 'web', label: 'Dal web', icon: 'globe' },
 ];
 const SOURCE = { base: 'Lista di base', web: 'Dal web', user: 'Aggiunto da te' };
 const ui = { filter: 'tutti', query: '' };
@@ -24,16 +26,12 @@ export function render(root) {
 export function renderFoods(root) {
   const input = h('input', { type: 'search', placeholder: 'Cerca tra gli alimenti', 'aria-label': 'Cerca tra gli alimenti', autocomplete: 'off', value: ui.query });
   const list = h('div');
-  const chips = FILTERS.map((f) => h('button', { class: 'chip', type: 'button', 'aria-pressed': String(ui.filter === f.id), onclick: () => {
-    ui.filter = f.id;
-    for (const [i, c] of chips.entries()) c.setAttribute('aria-pressed', String(FILTERS[i].id === f.id));
-    fill();
-  } }, f.label));
+  const filters = tiles(FILTERS, ui.filter, (v) => { ui.filter = v; fill(); }, { label: 'Mostra' });
 
   put(root, 
     topbar('Alimenti', { left: true, right: h('button', { class: 'iconbtn', type: 'button', 'aria-label': 'Nuovo alimento', onclick: () => openFoodEditor(null) }, icon('plus')) }),
     h('div', { class: 'input' }, icon('search'), input),
-    h('div', { class: 'chips', style: { marginTop: '12px' } }, chips),
+    h('div', { style: { marginTop: '12px' } }, filters),
     list);
 
   input.addEventListener('input', () => { ui.query = input.value; fill(); });
@@ -44,6 +42,8 @@ export function renderFoods(root) {
     if (ui.filter === 'preferiti') foods = foods.filter((f) => s.favorites.includes(f.id));
     if (ui.filter === 'miei') foods = foods.filter((f) => f.source === 'user' || s.overrides[f.id]);
     if (ui.filter === 'web') foods = foods.filter((f) => f.source === 'web');
+    if (ui.filter === 'vegani') foods = foods.filter((f) => f.diet === 'vegano');
+    if (ui.filter === 'vegetariani') foods = foods.filter((f) => f.diet === 'vegano' || f.diet === 'vegetariano');
     if (normalize(ui.query)) foods = searchFoods(ui.query, foods, {}, 500);
     list.replaceChildren();
     if (!foods.length) {
@@ -51,6 +51,8 @@ export function renderFoods(root) {
         preferiti: 'Nessun preferito. Tocca la stella accanto a un alimento: lo troverai in cima quando aggiungi qualcosa.',
         miei: 'Qui trovi gli alimenti che aggiungi o modifichi tu. Tocca + per crearne uno.',
         web: 'Qui trovi i prodotti presi da internet o dal codice a barre.',
+        vegani: 'Nessun alimento vegano.',
+        vegetariani: 'Nessun alimento vegetariano.',
       }[ui.filter];
       list.append(h('p', { class: 'note', style: { margin: '24px 4px' } }, normalize(ui.query) ? 'Nessun alimento trovato.' : msg));
     } else if (normalize(ui.query)) {
@@ -120,6 +122,8 @@ export function openFoodEditor(food) {
     const carbs = numberField({ label: 'Carboidrati', value: food?.carbs, unit: 'g', min: 0, max: 100, decimals: 1, error: 'Da 0 a 100 g' });
     const protein = numberField({ label: 'Proteine', value: food?.protein, unit: 'g', min: 0, max: 100, decimals: 1, error: 'Da 0 a 100 g' });
     const fat = numberField({ label: 'Grassi', value: food?.fat, unit: 'g', min: 0, max: 100, decimals: 1, error: 'Da 0 a 100 g' });
+    const salt = numberField({ label: 'Sale', unit: 'g', min: 0, max: 100, decimals: 2, placeholder: 'facoltativo', error: 'Da 0 a 100 g, al massimo due decimali' });
+    salt.input.value = food?.salt == null ? '' : String(food.salt).replace('.', ',');
     const pLabel = text('fe-plabel', 'Porzione tipica', food?.portion?.label, 'Facoltativa, per esempio “1 vasetto” o “porzione”.');
     const pGrams = numberField({ label: 'Grammi della porzione', value: food?.portion?.grams, unit: 'g', min: 1, max: 2000, decimals: 1, error: 'Da 1 a 2.000 g' });
     const syn = text('fe-syn', 'Altri nomi', (food?.synonyms || []).join(', '), 'Separati da virgole: aiutano la ricerca e la voce.');
@@ -129,7 +133,7 @@ export function openFoodEditor(food) {
       h('label', { class: 'field', for: 'fe-group' }, h('span', { class: 'lbl' }, 'Gruppo'), h('div', { class: 'input' }, group)),
       h('p', { class: 'section-title', style: { margin: '18px 2px 0' } }, 'Valori per 100 g'),
       kcal.el,
-      h('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '10px' } }, carbs.el, protein.el, fat.el),
+      h('div', { class: 'grid-2' }, carbs.el, protein.el, fat.el, salt.el),
       h('div', { class: 'grid-2' }, pLabel.el, pGrams.el),
       syn.el,
       h('p', { class: 'note' }, 'I pasti già registrati non cambiano: ognuno tiene i valori del momento in cui l\u2019hai aggiunto.')));
@@ -154,6 +158,9 @@ export function openFoodEditor(food) {
       const c = carbs.check();
       const p = protein.check();
       const f = fat.check();
+      const saltGiven = !!salt.input.value.trim();
+      const sa = saltGiven ? salt.check() : null;
+      if (saltGiven && sa == null) return;
       const pl = pLabel.input.value.trim();
       let portion = null;
       if (pl || pGrams.input.value.trim()) {
@@ -163,7 +170,7 @@ export function openFoodEditor(food) {
       }
       if (!nm || k == null || c == null || p == null || f == null) return;
       const synonyms = syn.input.value.split(',').map((x) => x.trim()).filter(Boolean);
-      const values = { name: nm, group: group.value, kcal: Math.round(k), carbs: c, protein: p, fat: f, portion, synonyms };
+      const values = { name: nm, group: group.value, kcal: Math.round(k), carbs: c, protein: p, fat: f, salt: sa, portion, synonyms };
       if (isNew) {
         commit((s) => { s.foods.push({ id: newId('u'), roles: [], min: null, max: null, step: null, source: 'user', ...values }); });
         toast(`Aggiunto: ${nm}`);

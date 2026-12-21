@@ -48,3 +48,8 @@ test('empty text', () => {
   assert.deepEqual(r.items, []);
   assert.deepEqual(r.unknown, []);
 });
+
+test('mealSaid tells whether the sentence named the meal', () => {
+  assert.equal(parseUtterance('a cena una pizza', BASE_FOODS, 9).mealSaid, true);
+  assert.equal(parseUtterance('una mela', BASE_FOODS, 9).mealSaid, false);
+});

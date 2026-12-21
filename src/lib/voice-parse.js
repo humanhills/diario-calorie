@@ -171,7 +171,7 @@ export function parseUtterance(text, foods, hour) {
     .replace(/\b(ho|abbiamo|hai)\s+(mangiato|preso|bevuto|fatto|consumato)\b/g, ' ')
     .replace(/\b(mangiato|bevuto|oggi|stamattina|stamani|stasera|stanotte|ieri|poi|ancora)\b/g, ' , ');
   const pieces = t.split(/\s*(?:,|;|\.|\be\b|\bed\b|\bpiu\b|\bcon\b|\binsieme a\b)\s*/).map((p) => p.trim()).filter(Boolean);
-  const out = { meal: meal || mealForHour(hour), items: [], unknown: [] };
+  const out = { meal: meal || mealForHour(hour), mealSaid: !!meal, items: [], unknown: [] };
   for (const p of pieces) {
     const r = parsePiece(p, foods);
     out.items.push(...r.items);
