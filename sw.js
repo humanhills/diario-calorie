@@ -11,6 +11,7 @@ const FILES = [
   'icons/icon.svg',
   'src/data/foods.js',
   'src/lib/format.js',
+  'src/lib/health.js',
   'src/lib/needs.js',
   'src/lib/nutrition.js',
   'src/lib/off.js',
