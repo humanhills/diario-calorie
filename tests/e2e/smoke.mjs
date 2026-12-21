@@ -287,6 +287,76 @@ try {
   await page.waitForSelector('.photos .ph img', { timeout: 8000 }).catch(() => {});
   check('photo still there after reload', (await page.$$('.photos .ph img')).length === 1);
 
+  // 5c. Salute: blood pressure
+  await page.goto(`${BASE}#/salute`);
+  await page.waitForSelector('#new-bp');
+  await page.click('#new-bp');
+  await page.fill('#bp-sys', '80');
+  await page.fill('#bp-dia', '90');
+  await page.click('.sheet-foot .btn');
+  check('80/90 shows the diastolic error', (await page.textContent('.sheet')).includes('La minima deve essere più bassa della massima'));
+  await page.fill('#bp-sys', '134');
+  await page.fill('#bp-dia', '86');
+  await page.fill('#bp-pulse', '72');
+  await page.click('.sheet-foot .btn');
+  await page.waitForSelector('.bp-list .pill');
+  check('134/86 is listed as Normale-alta', (await page.textContent('.bp-list')).includes('Normale-alta'));
+  check('the medical note is shown', (await page.textContent('#view')).includes('parlane con il tuo medico'));
+  await shot('13-salute-pressione');
+
+  // 5d. Salute: a lab report read from a photo
+  const labPng = async (pg) => Buffer.from(await pg.evaluate(() => {
+    const c = document.createElement('canvas'); c.width = 900; c.height = 260;
+    const g = c.getContext('2d');
+    g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+    g.fillStyle = '#000'; g.font = '28px sans-serif';
+    g.fillText('GLICEMIA 92 mg/dL', 40, 90);
+    g.fillText('COLESTEROLO TOTALE 196 mg/dL', 40, 170);
+    return c.toDataURL('image/png').split(',')[1];
+  }), 'base64');
+  await page.click('.seg button:has-text("Analisi")');
+  await page.waitForSelector('#new-lab');
+  await page.click('#new-lab');
+  await page.setInputFiles('#lab-pick', { name: 'analisi.png', mimeType: 'image/png', buffer: await labPng(page) });
+  await page.waitForSelector('#lab-text', { timeout: 120000 });
+  await page.waitForTimeout(200);
+  check('OCR text contains GLICEMIA', /GLICEMIA/i.test(await page.inputValue('#lab-text')), await page.inputValue('#lab-text'));
+  await shot('14-analisi-controllo');
+  await page.fill('#lab-date', today);
+  await page.click('#lab-save');
+  await page.waitForSelector('.labc');
+  check('the lab report is listed', (await page.textContent('.labs')).includes('Esami del sangue'));
+  await page.fill('#lab-search', 'glicemia');
+  await page.waitForTimeout(150);
+  check('search "glicemia" finds it', (await page.$$('.labc')).length === 1);
+  await page.fill('#lab-search', 'ferritina');
+  await page.waitForTimeout(150);
+  check('search "ferritina" finds nothing', (await page.$$('.labc')).length === 0);
+  await page.fill('#lab-search', '');
+  await shot('15-analisi-elenco');
+
+  // 5e. Text reading unavailable: the photos are still saved and the text can be typed
+  const ctx2 = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'it-IT', timezoneId: 'Europe/Rome', serviceWorkers: 'block' });
+  await ctx2.route('**/src/lib/ocr.js', (r) => r.abort());
+  const p2 = await ctx2.newPage();
+  p2.on('pageerror', (e) => errors.push(e.message));
+  await p2.goto(BASE);
+  const saved = await state();
+  await p2.evaluate((st) => localStorage.setItem('diario-calorie:v1', JSON.stringify(st)), saved);
+  await p2.goto(`${BASE}#/salute/analisi`);
+  await p2.reload();
+  await p2.waitForSelector('#new-lab');
+  await p2.click('#new-lab');
+  await p2.setInputFiles('#lab-pick', { name: 'analisi.png', mimeType: 'image/png', buffer: await labPng(p2) });
+  await p2.waitForSelector('#lab-text', { timeout: 30000 });
+  check('OCR unavailable: fallback message', (await p2.textContent('.sheet')).includes('Non sono riuscito a leggere il testo: scrivilo tu o salva solo le foto.'));
+  check('OCR unavailable: empty text', (await p2.inputValue('#lab-text')) === '');
+  await p2.fill('#lab-date', today);
+  await p2.click('#lab-save');
+  await p2.waitForTimeout(400);
+  check('OCR unavailable: the report is still saved', (await p2.$$('.labc')).length === 2, `${(await p2.$$('.labc')).length}`);
+  await ctx2.close();
+
   // 6. Offline: reload without network, the diary is still there
   await page.goto(`${BASE}#/oggi`);
   await page.evaluate(() => navigator.serviceWorker.ready);
