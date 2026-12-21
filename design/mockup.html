@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Diario Calorie: design delle schermate</title>
+<style>
+  :root{
+    --bg:#F1F2F4;
+    --surface:#FFFFFF;
+    --line:#E3E5EA;
+    --ink:#14171C;
+    --ink-2:#555C67;
+    --ink-3:#687080;
+    --accent:#2343D8;
+    --accent-ink:#FFFFFF;
+    --accent-soft:#E9EDFF;
+    --m-col:#A9B8FF;   /* colazione */
+    --m-pra:#5672F2;   /* pranzo */
+    --m-spu:#2343D8;   /* spuntini */
+    --m-cen:#14257F;   /* cena */
+    --over:#C2410C;
+    --over-fill:#F06A26;
+    --track:#E6E8EE;
+    --r:14px;
+    font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    color:var(--ink);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  ::selection{background:var(--accent-soft)}
+  body{background:#DADDE3;min-height:100vh}
+  .num{font-variant-numeric:tabular-nums}
+
+  /* ---------- page around the phones ---------- */
+  .intro{max-width:1240px;margin:0 auto;padding:40px 24px 8px}
+  .intro h1{font-size:28px;letter-spacing:-.02em;font-weight:700}
+  .intro p{margin-top:8px;max-width:68ch;line-height:1.5;color:#3E444D;font-size:15px}
+  .intro .tag{display:inline-block;margin-top:14px;font-size:12px;color:#3E444D;background:#ECEEF2;border-radius:999px;padding:5px 10px}
+  .board{max-width:1240px;margin:0 auto;padding:24px;display:flex;flex-wrap:wrap;gap:40px 32px;justify-content:center}
+  figure{display:flex;flex-direction:column;align-items:center;gap:14px}
+  figcaption{font-size:14px;color:#3E444D;max-width:340px;text-align:center;line-height:1.45}
+  figcaption b{color:var(--ink);display:block;font-size:15px;margin-bottom:2px}
+
+  /* ---------- phone shell ---------- */
+  .phone{width:375px;height:800px;border-radius:48px;background:#0E0F12;padding:10px;box-shadow:0 18px 40px -12px rgba(20,23,28,.35)}
+  .screen{position:relative;width:100%;height:100%;border-radius:38px;overflow:hidden;background:var(--bg);display:flex;flex-direction:column}
+  .status{height:46px;flex:none;display:flex;align-items:flex-end;justify-content:space-between;padding:0 26px 6px 30px;font-size:14px;font-weight:600}
+  .status .dots{display:flex;gap:5px;align-items:center}
+  .status .dots i{display:block;width:17px;height:10px;border:1.5px solid var(--ink);border-radius:3px}
+  .content{flex:1;overflow:hidden;padding:0 18px}
+  svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+
+  /* ---------- shared bits ---------- */
+  .topbar{display:flex;align-items:center;justify-content:space-between;height:48px}
+  .topbar h2{font-size:17px;font-weight:600}
+  .iconbtn{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;color:var(--ink);background:transparent;border:0}
+  .btn{display:flex;align-items:center;justify-content:center;gap:8px;height:52px;border-radius:14px;background:var(--accent);color:var(--accent-ink);font-weight:600;font-size:16px;border:0;width:100%}
+  .muted{color:var(--ink-2)}
+  .small{font-size:13px}
+  .panel{background:var(--surface);border-radius:var(--r)}
+
+  /* the ruler: the day as one measured length */
+  .ruler{position:relative;height:14px;border-radius:7px;background:var(--track);display:flex;overflow:visible}
+  .ruler span{height:100%}
+  .ruler span:first-child{border-radius:7px 0 0 7px}
+  .ruler .seg + .seg{box-shadow:inset 2px 0 0 var(--surface)}
+  .ruler .target{position:absolute;top:-5px;bottom:-5px;width:2px;background:var(--ink);border-radius:1px}
+  .ruler.thin{height:8px;border-radius:4px}
+  .ruler.thin span:first-child{border-radius:4px 0 0 4px}
+  .ruler.thin .target{top:-4px;bottom:-4px}
+
+  .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--ink-2)}
+  .legend i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:5px;vertical-align:1px}
+
+  /* bottom navigation */
+  .tabbar{flex:none;height:84px;background:var(--surface);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);padding:8px 4px 26px}
+  .tab{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;color:var(--ink-3);font-weight:500}
+  .tab.on{color:var(--accent)}
+  .fab{position:absolute;right:20px;bottom:100px;width:60px;height:60px;border-radius:20px;background:var(--accent);color:#fff;display:grid;place-items:center;box-shadow:0 10px 22px -8px rgba(35,67,216,.6)}
+  .fab svg.i{width:28px;height:28px;stroke-width:2.2}
+
+  .actions{position:absolute;left:18px;right:18px;bottom:98px;display:flex;gap:10px}
+  .voicebtn{flex:1;height:56px;border-radius:18px;background:var(--ink);color:#fff;display:flex;align-items:center;justify-content:center;gap:10px;font-weight:600;font-size:15.5px;box-shadow:0 10px 22px -10px rgba(20,23,28,.55)}
+  .fab2{width:56px;height:56px;border-radius:18px;background:var(--accent);color:#fff;display:grid;place-items:center;box-shadow:0 10px 22px -8px rgba(35,67,216,.6)}
+  .fab2 svg.i{width:26px;height:26px;stroke-width:2.2}
+
+  /* ---------- screen 1: fabbisogno ---------- */
+  .who{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;margin-top:6px}
+  .who .small{line-height:1.4}
+  .link{color:var(--accent);font-weight:600;font-size:14px}
+  .needs{margin-top:12px;padding:8px 16px 6px}
+  .needrow{display:flex;justify-content:space-between;align-items:baseline;padding:12px 0;border-bottom:1px solid var(--line)}
+  .needrow:last-of-type{border-bottom:0}
+  .needrow .k{font-size:15px}
+  .needrow .k small{display:block;font-size:12.5px;color:var(--ink-2);margin-top:2px}
+  .needrow .v{font-size:20px;font-weight:600}
+  .needrow .v small{font-size:13px;font-weight:500;color:var(--ink-2);margin-left:3px}
+  .goal{margin-top:12px;background:var(--accent);color:#fff;border-radius:var(--r);padding:18px 16px}
+  .goal .lbl{font-size:14px;opacity:.9}
+  .goal .big{font-size:36px;font-weight:700;letter-spacing:-.02em;margin-top:2px}
+  .goal .big small{font-size:16px;font-weight:500;opacity:.9;margin-left:4px;letter-spacing:0}
+  .goal .when{font-size:13.5px;margin-top:6px;opacity:.92;line-height:1.4}
+  .scale{margin-top:18px;padding:0 2px}
+  .scale .line{position:relative;height:2px;background:var(--line);margin:26px 0 30px}
+  .scale .mk{position:absolute;top:-6px;width:2px;height:14px;background:var(--ink-3)}
+  .scale .mk.t{background:var(--accent);height:18px;top:-8px;width:3px}
+  .scale .mk b{position:absolute;top:20px;left:50%;transform:translateX(-50%);font-size:11.5px;font-weight:500;color:var(--ink-2);white-space:nowrap}
+  .scale .mk.t b{color:var(--accent);font-weight:700;top:22px}
+  .scale .mk em{position:absolute;bottom:18px;left:50%;transform:translateX(-50%);font-size:11px;font-style:normal;color:var(--ink-3);white-space:nowrap}
+  .seg3{margin-top:14px;display:grid;grid-template-columns:repeat(3,1fr);background:#E3E6EC;border-radius:12px;padding:3px}
+  .seg3 div{text-align:center;font-size:13.5px;padding:8px 0;border-radius:9px;color:var(--ink-2);font-weight:500}
+  .seg3 .on{background:var(--surface);color:var(--ink);font-weight:600;box-shadow:0 1px 3px rgba(20,23,28,.12)}
+  .rate-l{font-size:13px;color:var(--ink-2);margin-top:14px}
+  .disclaimer{font-size:12px;color:var(--ink-2);line-height:1.45;margin-top:18px}
+
+  /* ---------- screen 2: oggi ---------- */
+  .daynav{display:flex;align-items:center;justify-content:space-between;height:48px}
+  .daynav .d{text-align:center}
+  .daynav .d b{display:block;font-size:17px}
+  .daynav .d span{font-size:12.5px;color:var(--ink-2)}
+  .total{padding:16px 16px 16px;margin-top:4px}
+  .total .row{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:14px}
+  .total .eaten{font-size:42px;font-weight:700;letter-spacing:-.02em;line-height:1}
+  .total .eaten small{font-size:15px;color:var(--ink-2);font-weight:500;letter-spacing:0;margin-left:6px}
+  .total .left{text-align:right}
+  .total .left b{display:block;font-size:20px;font-weight:600}
+  .total .left span{font-size:12.5px;color:var(--ink-2)}
+  .total .legend{margin-top:12px}
+  .macros{display:grid;grid-template-columns:repeat(3,1fr);margin-top:14px;border-top:1px solid var(--line);padding-top:12px}
+  .macros div{font-size:12px;color:var(--ink-2)}
+  .macros div + div{padding-left:12px;border-left:1px solid var(--line)}
+  .macros b .of{font-size:13px;font-weight:500;color:var(--ink-2)}
+  .macros b{display:block;font-size:17px;color:var(--ink);font-weight:600;margin-top:1px}
+  .meal{margin-top:12px;padding:4px 14px}
+  .meal h3{display:flex;justify-content:space-between;align-items:center;font-size:15px;font-weight:600;padding:10px 0 6px}
+  .meal h3 i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:8px}
+  .meal h3 span.k{font-weight:600}
+  .item{display:flex;justify-content:space-between;align-items:baseline;padding:8px 0;border-top:1px solid var(--line);font-size:14.5px}
+  .item small{color:var(--ink-2);font-size:13px;margin-left:6px}
+  .item .k{color:var(--ink-2)}
+  .empty{display:flex;justify-content:space-between;align-items:center;padding:9px 0 10px;border-top:1px solid var(--line);font-size:13.5px;color:var(--ink-2)}
+
+  /* ---------- screen 3: cerca ---------- */
+  .sheet-h{display:flex;align-items:center;justify-content:space-between;height:48px}
+  .sheet-h h2{font-size:17px;font-weight:600}
+  .search{display:flex;gap:8px;margin-top:4px}
+  .field{flex:1;height:48px;border-radius:12px;background:var(--surface);border:1.5px solid var(--accent);display:flex;align-items:center;gap:8px;padding:0 12px;font-size:16px}
+  .field .caret{width:1.5px;height:20px;background:var(--accent);margin-left:-6px}
+  .field .x{margin-left:auto;color:var(--ink-3)}
+  .scan{width:48px;height:48px;border-radius:12px;background:var(--surface);border:1px solid var(--line);display:grid;place-items:center}
+  .sec{font-size:12.5px;font-weight:600;color:var(--ink-2);margin:18px 2px 8px;display:flex;align-items:center;gap:6px}
+  .res{padding:0 14px}
+  .r{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
+  .r:first-child{border-top:0}
+  .r .n{flex:1;font-size:15px;line-height:1.3}
+  .r .n small{display:block;font-size:12.5px;color:var(--ink-2);margin-top:2px}
+  .r .kc{text-align:right;font-size:15px;font-weight:600}
+  .r .kc small{display:block;font-size:11.5px;color:var(--ink-2);font-weight:500}
+  .star{color:#C48A06}
+  .star svg.i{fill:#E9A90A;stroke:#C48A06;width:16px;height:16px}
+  .manual{margin-top:16px;text-align:center;font-size:14px;color:var(--ink-2)}
+  .manual b{color:var(--accent)}
+  .src{font-size:11.5px;color:var(--ink-2);margin-top:8px;text-align:center}
+
+  /* ---------- screen 4: grammi ---------- */
+  .food-h{margin-top:6px}
+  .food-h h2{font-size:22px;font-weight:700;letter-spacing:-.01em}
+  .food-h p{font-size:13px;color:var(--ink-2);margin-top:4px}
+  .grams{margin-top:16px;padding:14px 14px 14px;display:flex;align-items:center;gap:10px}
+  .grams .val{flex:1;font-size:34px;font-weight:700;letter-spacing:-.02em}
+  .grams .val small{font-size:17px;font-weight:500;color:var(--ink-2);margin-left:4px}
+  .step{width:44px;height:44px;border-radius:12px;background:var(--bg);display:grid;place-items:center}
+  .chips{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+  .chip{font-size:13.5px;padding:8px 12px;border-radius:999px;background:var(--surface);border:1px solid var(--line);font-weight:500}
+  .chip.on{background:var(--accent-soft);border-color:#C6D0FF;color:var(--accent)}
+  .label{margin-top:14px;padding:12px 14px 6px}
+  .label table{width:100%;border-collapse:collapse;font-size:14px}
+  .label th{font-size:12px;font-weight:600;color:var(--ink-2);text-align:right;padding:0 0 8px}
+  .label th:first-child{text-align:left}
+  .label td{padding:8px 0;border-top:1px solid var(--line);text-align:right}
+  .label td:first-child{text-align:left}
+  .label td.b{font-weight:600}
+  .label tr.en td{font-weight:600}
+  .label td.p{color:var(--ink-2)}
+  .after{margin-top:14px}
+  .after .t{display:flex;justify-content:space-between;font-size:12.5px;color:var(--ink-2);margin-bottom:8px}
+  .after .t b{color:var(--ink)}
+  .pasti{margin-top:14px;display:grid;grid-template-columns:repeat(4,1fr);background:#E3E6EC;border-radius:12px;padding:3px}
+  .pasti div{text-align:center;font-size:12.5px;padding:8px 0;border-radius:9px;color:var(--ink-2);font-weight:500}
+  .pasti .on{background:var(--surface);color:var(--ink);font-weight:600;box-shadow:0 1px 3px rgba(20,23,28,.12)}
+  .bottom-cta{position:absolute;left:18px;right:18px;bottom:30px}
+
+  /* ---------- screen 5: storico ---------- */
+  .avg{margin-top:6px;padding:16px}
+  .avg .lbl{font-size:13px;color:var(--ink-2)}
+  .avg .big{font-size:34px;font-weight:700;letter-spacing:-.02em;margin-top:2px}
+  .avg .big small{font-size:15px;font-weight:500;color:var(--ink-2);margin-left:4px;letter-spacing:0}
+  .avg .note{font-size:13px;margin-top:4px;color:#1F7A3E;font-weight:500}
+  .days{margin-top:12px;padding:2px 14px}
+  .day{padding:11px 0;border-top:1px solid var(--line)}
+  .day:first-child{border-top:0}
+  .day .t{display:flex;justify-content:space-between;align-items:baseline;font-size:14.5px;margin-bottom:8px}
+  .day .t span{color:var(--ink-2);font-size:13px}
+  .day .t b{font-weight:600}
+  .day .t b.o{color:var(--over)}
+  .day .t b small{font-weight:500;font-size:12px;margin-left:4px}
+
+  /* ---------- screen 6: ascolto ---------- */
+  .screen.listen{background:#14171C;color:#fff}
+  .l-hint{font-size:15px;color:#A9B8FF;margin-top:28px;font-weight:600}
+  .l-text{font-size:26px;line-height:1.3;font-weight:600;letter-spacing:-.01em;margin-top:12px}
+  .l-caret{display:inline-block;width:2px;height:26px;background:#A9B8FF;margin-left:3px;vertical-align:-4px}
+  .l-foot{padding:0 18px 30px;display:flex;flex-direction:column;align-items:center}
+  .pulse{position:relative;width:132px;height:132px;display:grid;place-items:center}
+  .pulse span{position:absolute;inset:0;border-radius:50%;background:rgba(86,114,242,.22)}
+  .pulse span + span{inset:16px;background:rgba(86,114,242,.32)}
+  .pulse .mic{position:relative;width:76px;height:76px;border-radius:50%;background:var(--accent);display:grid;place-items:center}
+  .pulse .mic svg.i{width:32px;height:32px;stroke:#fff}
+  .l-ex{font-size:13px;color:#B9BEC8;text-align:center;margin:14px 0 18px;line-height:1.45}
+  .btn.l-done{background:#fff;color:var(--ink)}
+
+  /* ---------- screen 7: conferma ---------- */
+  .mini{font-size:13.5px;font-weight:600;color:var(--accent);background:var(--accent-soft);padding:8px 14px;border-radius:10px}
+  .mini.solid{background:var(--accent);color:#fff}
+  .unk .n{color:var(--ink)}
+
+  /* ---------- screen 8: cosa ti piace ---------- */
+  .grp{font-size:13px;font-weight:600;color:var(--ink-2);margin:16px 0 8px}
+  .tags{display:flex;flex-wrap:wrap;gap:7px}
+  .tg{font-size:13.5px;padding:7px 11px;border-radius:999px;background:var(--surface);border:1px solid var(--line);font-weight:500}
+  .tg.on{background:var(--accent-soft);border-color:#B9C6FF;color:#1A33B0;font-weight:600}
+  .plan-foot{padding:10px 18px 30px;background:linear-gradient(to bottom,rgba(241,242,244,0),var(--bg) 22%)}
+  .ok{display:flex;align-items:center;gap:6px;font-size:13px;color:#1F7A3E;font-weight:500;margin-bottom:10px}
+  .ok svg.i{width:18px;height:18px;stroke-width:2.2}
+
+  /* ---------- screen 9: piano ---------- */
+  .week{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:12px}
+  .week div{text-align:center;font-size:11.5px;color:var(--ink-2);padding:6px 0 7px;border-radius:12px;font-weight:500}
+  .week b{display:block;font-size:16px;color:var(--ink);font-weight:600;margin-top:1px}
+  .week .on{background:var(--ink);color:#C9CED8}
+  .week .on b{color:#fff}
+  .dsum{margin-top:10px;padding:12px 14px 14px}
+  .dsum .t{display:flex;justify-content:space-between;align-items:center;font-size:13.5px;margin-bottom:10px}
+  .dsum .t b{font-size:17px}
+  .pok{display:flex;align-items:center;gap:4px;color:#1F7A3E;font-weight:600;font-size:12.5px}
+  .pok svg.i{width:16px;height:16px;stroke-width:2.4}
+  .meal.pm{margin-top:10px}
+  .meal.pm h3{padding:9px 0 5px}
+  .meal.pm .item{padding:6px 0;font-size:14px}
+  .eat{display:flex;justify-content:flex-end;padding:6px 0 10px;border-top:1px solid var(--line)}
+  .done{display:flex;align-items:center;gap:5px;font-size:13px;color:#1F7A3E;font-weight:600;padding:8px 0}
+  .done svg.i{width:16px;height:16px;stroke-width:2.4}
+  .meal.collapsed h3{padding:12px 0}
+
+  /* ---------- screen 10: variazioni ---------- */
+  .vars .r{align-items:flex-start}
+  .vars .n{font-size:15px}
+  .vars .n small{margin:0 0 3px}
+  .cb{width:24px;height:24px;border-radius:7px;border:1.5px solid #B8BDC7;display:grid;place-items:center;flex:none;margin-top:9px}
+  .cb.on{background:var(--accent);border-color:var(--accent)}
+  .cb svg.i{width:16px;height:16px;stroke:#fff;stroke-width:2.6}
+  svg.i.ar{width:15px;height:15px;color:var(--ink-3);vertical-align:-2px;margin:0 3px}
+  .g{color:var(--ink-2);font-size:13px;margin-left:4px}
+  .wsum{font-size:13px;color:var(--ink-2);margin-top:14px;padding:0 2px}
+  .wsum b{display:block;color:var(--ink);font-size:16px;margin-top:2px}
+  .bottom-cta.two{display:flex;gap:10px}
+  .btn.ghost{background:var(--surface);color:var(--ink);border:1px solid var(--line)}
+
+  /* palette strip under the board */
+  .system{max-width:1240px;margin:0 auto;padding:8px 24px 56px}
+  .system h2{font-size:18px;font-weight:700;margin-bottom:12px}
+  .sw{display:flex;flex-wrap:wrap;gap:10px}
+  .sw div{background:#fff;border-radius:12px;padding:8px 10px 10px;font-size:12px;color:#3E444D;width:132px}
+  .sw i{display:block;height:36px;border-radius:8px;margin-bottom:8px}
+  .system p{margin-top:14px;max-width:72ch;font-size:14px;line-height:1.55;color:#3E444D}
+
+  @media (max-width:430px){
+    .phone{transform:scale(.92);transform-origin:top center;margin-bottom:-60px}
+    .board{padding:12px}
+  }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-left" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+  <symbol id="i-right" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></symbol>
+  <symbol id="i-barcode" viewBox="0 0 24 24"><path d="M4 7V5h3M17 5h3v2M20 17v2h-3M7 19H4v-2M8 9v6M11 9v6M14 9v6M17 9v6"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3.8l2.5 5.1 5.6.8-4 3.9.9 5.6-5-2.6-5 2.6.9-5.6-4-3.9 5.6-.8z"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.4 2.4 3.5 5.3 3.5 8.5s-1.1 6.1-3.5 8.5c-2.4-2.4-3.5-5.3-3.5-8.5S9.6 5.9 12 3.5z"/></symbol>
+  <symbol id="i-today" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></symbol>
+  <symbol id="i-foods" viewBox="0 0 24 24"><path d="M5 6h14M5 12h14M5 18h9"/></symbol>
+  <symbol id="i-history" viewBox="0 0 24 24"><path d="M5 19V11M10 19V7M15 19v-6M20 19V5"/></symbol>
+  <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0013 0M12 17.5V21"/></symbol>
+  <symbol id="i-plan" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4M8 14h3M8 17h6"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-swap" viewBox="0 0 24 24"><path d="M5 8h13l-3.5-3.5M19 16H6l3.5 3.5"/></symbol>
+  <symbol id="i-chev-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.8 20c.9-3.7 3.7-5.6 7.2-5.6s6.3 1.9 7.2 5.6"/></symbol>
+</svg>
+
+<header class="intro">
+  <h1>Diario Calorie: le schermate</h1>
+  <p>Una proposta di design da approvare prima dello sviluppo: le schermate principali, la voce e il piano settimanale. Schermate chiare e senza fronzoli, testi grandi, colori usati solo dove dicono qualcosa. L'elemento che ricorre in tutta l'app è il <b>righello del giorno</b>: una barra che rappresenta il tuo limite di calorie e si riempie pasto dopo pasto, un colore per pasto. Lo stesso righello torna nello storico, così capisci a colpo d'occhio come sono andati i giorni.</p>
+  <span class="tag">Dati di esempio: persona fittizia e valori nutrizionali indicativi</span>
+</header>
+
+<main class="board">
+
+  <!-- 1. FABBISOGNO -->
+  <figure>
+    <div class="phone"><div class="screen">
+      <div class="status"><span class="num">9:41</span><span class="dots"><i></i></span></div>
+      <div class="content">
+        <div class="topbar"><button class="iconbtn" aria-label="Indietro"><svg class="i"><use href="#i-left"/></svg></button><h2>Il tuo fabbisogno</h2><span style="width:40px"></span></div>
+
+        <div class="panel who">
+          <div class="small"><b>Uomo · 38 anni</b><br><span class="muted num">178 cm · 84 kg · Moderatamente attivo</span></div>
+          <span class="link">Modifica</span>
+        </div>
+
+        <div class="panel needs">
+          <div class="needrow"><div class="k">A riposo<small>Quello che bruci anche da fermo</small></div><div class="v num">1.768<small>kcal</small></div></div>
+          <div class="needrow"><div class="k">Per mantenere il peso<small>Con il tuo livello di attività</small></div><div class="v num">2.740<small>kcal</small></div></div>
+          <div class="needrow"><div class="k">Proteine ogni giorno<small>1,5 g per kg del peso obiettivo</small></div><div class="v num">117<small>g</small></div></div>
+        </div>
+
+        <div class="goal">
+          <div class="lbl">Per perdere 6 kg mangia ogni giorno circa</div>
+          <div class="big num">2.190<small>kcal</small></div>
+          <div class="when">Perdi 0,5 kg a settimana: arrivi a 78 kg intorno al <b>15 marzo 2027</b>.</div>
+        </div>
+
+        <div class="rate-l">Ritmo</div>
+        <div class="seg3"><div>0,25 kg</div><div class="on">0,5 kg</div><div>0,75 kg</div></div>
+
+        <p class="disclaimer">Stima calcolata con la formula Mifflin-St Jeor. Non sostituisce il parere di un medico o di un nutrizionista.</p>
+      </div>
+      <div style="padding:0 18px 30px"><button class="btn">Inizia il diario</button></div>
+    </div></div>
+    <figcaption><b>1 · Il tuo fabbisogno</b>Compare dopo aver inserito i tuoi dati: calorie a riposo, per mantenere, proteine del giorno e, in evidenza, il tuo obiettivo. Cambiando il ritmo, calorie e data si aggiornano subito.</figcaption>
+  </figure>
+
+  <!-- 2. OGGI -->
+  <figure>
+    <div class="phone"><div class="screen">
+      <div class="status"><span class="num">16:20</span><span class="dots"><i></i></span></div>
+      <div class="content">
+        <div class="daynav">
+          <button class="iconbtn" aria-label="Giorno precedente"><svg class="i"><use href="#i-left"/></svg></button>
+          <div class="d"><b>Oggi</b><span>lunedì 21 dicembre</span></div>
+          <button class="iconbtn" aria-label="Giorno successivo" style="color:var(--ink-3)"><svg class="i"><use href="#i-right"/></svg></button>
+        </div>
+
+        <div class="panel total">
+          <div class="row">
+            <div class="eaten num">913<small>di 2.190 kcal</small></div>
+            <div class="left"><b class="num">1.277</b><span>rimaste</span></div>
+          </div>
+          <div class="ruler" role="img" aria-label="913 calorie su 2.190">
+            <span class="seg" style="width:11.8%;background:var(--m-col)"></span>
+            <span class="seg" style="width:22.1%;background:var(--m-pra)"></span>
+            <span class="seg" style="width:7.8%;background:var(--m-spu)"></span>
+          </div>
+          <div class="legend"><span><i style="background:var(--m-col)"></i>Colazione</span><span><i style="background:var(--m-pra)"></i>Pranzo</span><span><i style="background:var(--m-spu)"></i>Spuntini</span><span><i style="background:var(--m-cen)"></i>Cena</span></div>
+          <div class="macros num">
+            <div>Carboidrati<b>149 g</b></div>
+            <div>Proteine<b>42 <span class="of">/ 117 g</span></b></div>
+            <div>Grassi<b>20 g</b></div>
+          </div>
+        </div>
+
+        <div class="panel meal">
+          <h3><span><i style="background:var(--m-col)"></i>Colazione</span><span class="k num">258 kcal</span></h3>
+          <div class="item"><span>Latte parz. scremato<small class="num">200 g</small></span><span class="k num">92</span></div>
+          <div class="item"><span>Fette biscottate<small class="num">30 g</small></span><span class="k num">122</span></div>
+          <div class="item"><span>Marmellata<small class="num">20 g</small></span><span class="k num">44</span></div>
+        </div>
+
+        <div class="panel meal">
+          <h3><span><i style="background:var(--m-pra)"></i>Pranzo</span><span class="k num">483 kcal</span></h3>
+          <div class="item"><span>Pasta di semola, cruda<small class="num">90 g</small></span><span class="k num">318</span></div>
+          <div class="item"><span>Passata di pomodoro<small class="num">100 g</small></span><span class="k num">36</span></div>
+          <div class="item"><span>Olio extravergine<small class="num">10 g</small></span><span class="k num">90</span></div>
+        </div>
+      </div>
+      <div class="actions"><div class="voicebtn"><svg class="i"><use href="#i-mic"/></svg>Dimmi cosa hai mangiato</div><div class="fab2" aria-label="Aggiungi"><svg class="i"><use href="#i-plus"/></svg></div></div>
+      <nav class="tabbar">
+        <div class="tab on"><svg class="i"><use href="#i-today"/></svg>Oggi</div>
+        <div class="tab"><svg class="i"><use href="#i-plan"/></svg>Piano</div>
+        <div class="tab"><svg class="i"><use href="#i-foods"/></svg>Alimenti</div>
+        <div class="tab"><svg class="i"><use href="#i-history"/></svg>Storico</div>
+        <div class="tab"><svg class="i"><use href="#i-user"/></svg>Profilo</div>
+      </nav>
+    </div></div>
+    <figcaption><b>2 · Oggi</b>Quanto hai mangiato, quanto ti resta e le proteine rispetto al tuo obiettivo. Il righello si riempie un pasto alla volta; oltre il limite diventa arancione. In basso, a portata di pollice: la voce e il +.</figcaption>
+  </figure>
+
+  <!-- 3. CERCA -->
+  <figure>
+    <div class="phone"><div class="screen">
+      <div class="status"><span class="num">16:21</span><span class="dots"><i></i></span></div>
+      <div class="content">
+        <div class="sheet-h"><h2>Aggiungi a Spuntini</h2><button class="iconbtn" aria-label="Chiudi"><svg class="i"><use href="#i-close"/></svg></button></div>
+        <div class="search">
+          <div class="field"><svg class="i" style="color:var(--ink-3)"><use href="#i-search"/></svg><span>yogurt gr</span><span class="caret"></span><svg class="i x" style="width:18px;height:18px"><use href="#i-close"/></svg></div>
+          <div class="scan" aria-label="Leggi codice a barre"><svg class="i"><use href="#i-barcode"/></svg></div>
+        </div>
+
+        <div class="sec">I tuoi alimenti</div>
+        <div class="panel res">
+          <div class="r"><span class="star"><svg class="i"><use href="#i-star"/></svg></span><div class="n">Yogurt greco 0%<small>Usato 12 volte · vasetto 170 g</small></div><div class="kc num">54<small>kcal/100 g</small></div></div>
+          <div class="r"><span style="width:16px"></span><div class="n">Yogurt greco intero<small>Lista di base</small></div><div class="kc num">115<small>kcal/100 g</small></div></div>
+        </div>
+
+        <div class="sec"><svg class="i" style="width:15px;height:15px"><use href="#i-globe"/></svg>Dal web</div>
+        <div class="panel res">
+          <div class="r"><div class="n">Yogurt greco colato 2%<small>Prodotto confezionato · 150 g</small></div><div class="kc num">73<small>kcal/100 g</small></div></div>
+          <div class="r"><div class="n">Yogurt greco al miele<small>Prodotto confezionato · 125 g</small></div><div class="kc num">128<small>kcal/100 g</small></div></div>
+          <div class="r"><div class="n">Yogurt greco bianco 5%<small>Prodotto confezionato · 500 g</small></div><div class="kc num">96<small>kcal/100 g</small></div></div>
+        </div>
+        <p class="src">Valori da Open Food Facts, presi dalle etichette.</p>
+
+        <p class="manual">Non lo trovi? <b>Inseriscilo a mano</b></p>
+      </div>
+    </div></div>
+    <figcaption><b>3 · Cerca un alimento</b>In cima i tuoi preferiti e quelli che usi più spesso. Sotto, i prodotti trovati su internet con i valori dell'etichetta. Il pulsante accanto alla ricerca legge il codice a barre.</figcaption>
+  </figure>
+
+  <!-- 4. GRAMMI -->
+  <figure>
+    <div class="phone"><div class="screen">
+      <div class="status"><span class="num">16:21</span><span class="dots"><i></i></span></div>
+      <div class="content">
+        <div class="topbar"><button class="iconbtn" aria-label="Indietro"><svg class="i"><use href="#i-left"/></svg></button><span class="star"><svg class="i" style="width:22px;height:22px"><use href="#i-star"/></svg></span></div>
+        <div class="food-h"><h2>Yogurt greco 0%</h2><p>Dai tuoi alimenti · valori dell'etichetta</p></div>
+
+        <div class="panel grams">
+          <div class="step"><svg class="i"><use href="#i-minus"/></svg></div>
+          <div class="val num" style="text-align:center">170<small>g</small></div>
+          <div class="step"><svg class="i"><use href="#i-plus"/></svg></div>
+        </div>
+        <div class="chips"><span class="chip on">1 vasetto · 170 g</span><span class="chip">100 g</span><span class="chip">200 g</span></div>
+
+        <div class="panel label">
+          <table class="num">
+            <thead><tr><th></th><th>Per 170 g</th><th>Per 100 g</th></tr></thead>
+            <tbody>
+              <tr class="en"><td>Energia</td><td>92 kcal</td><td class="p">54 kcal</td></tr>
+              <tr><td>Carboidrati</td><td class="b">5,1 g</td><td class="p">3,0 g</td></tr>
+              <tr><td>Proteine</td><td class="b">17,0 g</td><td class="p">10,0 g</td></tr>
+              <tr><td>Grassi</td><td class="b">0,0 g</td><td class="p">0,0 g</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="pasti"><div>Colazione</div><div>Pranzo</div><div class="on">Spuntini</div><div>Cena</div></div>
+
+        <div class="after">
+          <div class="t"><span>Dopo questo</span><b class="num">1.005 di 2.190 kcal</b></div>
+          <div class="ruler thin" aria-hidden="true">
+            <span class="seg" style="width:11.8%;background:var(--m-col)"></span>
+            <span class="seg" style="width:22.1%;background:var(--m-pra)"></span>
+            <span class="seg" style="width:12%;background:var(--m-spu)"></span>
+          </div>
+        </div>
+      </div>
+      <div class="bottom-cta"><button class="btn">Aggiungi · <span class="num">92 kcal</span></button></div>
+    </div></div>
+    <figcaption><b>4 · Quanti grammi</b>Scrivi i grammi o tocca una porzione già pronta. I valori si ricalcolano mentre scrivi, e il righello mostra come sarà la giornata prima di salvare.</figcaption>
+  </figure>
+
+  <!-- 5. STORICO -->
+  <figure>
+    <div class="phone"><div class="screen">
+      <div class="status"><span class="num">16:25</span><span class="dots"><i></i></span></div>
+      <div class="content">
+        <div class="topbar"><span style="width:40px"></span><h2>Storico</h2><span style="width:40px"></span></div>
+        <div class="panel avg">
+          <div class="lbl">Media degli ultimi 7 giorni completi</div>
+          <div class="big num">2.084<small>kcal al giorno</small></div>
+          <div class="note num">106 kcal sotto il tuo obiettivo</div>
+        </div>
+
+        <div class="panel days num">
+          <div class="day"><div class="t"><span>Oggi · in corso</span><b>913</b></div>
+            <div class="ruler thin"><span class="seg" style="width:9.8%;background:var(--m-col)"></span><span class="seg" style="width:18.4%;background:var(--m-pra)"></span><span class="seg" style="width:6.5%;background:var(--m-spu)"></span><i class="target" style="left:83.3%"></i></div></div>
+          <div class="day"><div class="t"><span>Dom 20 dic</span><b class="o">2.410<small>+220</small></b></div>
+            <div class="ruler thin"><span class="seg" style="width:12%;background:var(--m-col)"></span><span class="seg" style="width:31%;background:var(--m-pra)"></span><span class="seg" style="width:9%;background:var(--m-spu)"></span><span class="seg" style="width:31.3%;background:var(--m-cen)"></span><span class="seg" style="width:8.4%;background:var(--over-fill)"></span><i class="target" style="left:83.3%"></i></div></div>
+          <div class="day"><div class="t"><span>Sab 19 dic</span><b>2.150</b></div>
+            <div class="ruler thin"><span class="seg" style="width:13%;background:var(--m-col)"></span><span class="seg" style="width:28%;background:var(--m-pra)"></span><span class="seg" style="width:7%;background:var(--m-spu)"></span><span class="seg" style="width:33.8%;background:var(--m-cen)"></span><i class="target" style="left:83.3%"></i></div></div>
+          <div class="day"><div class="t"><span>Ven 18 dic</span><b>2.060</b></div>
+            <div class="ruler thin"><span class="seg" style="width:11%;background:var(--m-col)"></span><span class="seg" style="width:27%;background:var(--m-pra)"></span><span class="seg" style="width:9%;background:var(--m-spu)"></span><span class="seg" style="width:31.4%;background:var(--m-cen)"></span><i class="target" style="left:83.3%"></i></div></div>
+          <div class="day"><div class="t"><span>Gio 17 dic</span><b>1.980</b></div>
+            <div class="ruler thin"><span class="seg" style="width:12%;background:var(--m-col)"></span><span class="seg" style="width:26%;background:var(--m-pra)"></span><span class="seg" style="width:6%;background:var(--m-spu)"></span><span class="seg" style="width:31.3%;background:var(--m-cen)"></span><i class="target" style="left:83.3%"></i></div></div>
+          <div class="day"><div class="t"><span>Mer 16 dic</span><b class="o">2.240<small>+50</small></b></div>
+            <div class="ruler thin"><span class="seg" style="width:12%;background:var(--m-col)"></span><span class="seg" style="width:30%;background:var(--m-pra)"></span><span class="seg" style="width:8%;background:var(--m-spu)"></span><span class="seg" style="width:33.3%;background:var(--m-cen)"></span><span class="seg" style="width:1.9%;background:var(--over-fill)"></span><i class="target" style="left:83.3%"></i></div></div>
+          <div class="day"><div class="t"><span>Mar 15 dic</span><b>2.050</b></div>
+            <div class="ruler thin"><span class="seg" style="width:11%;background:var(--m-col)"></span><span class="seg" style="width:29%;background:var(--m-pra)"></span><span class="seg" style="width:7%;background:var(--m-spu)"></span><span class="seg" style="width:31.1%;background:var(--m-cen)"></span><i class="target" style="left:83.3%"></i></div></div>
+        </div>
+      </div>
+      <nav class="tabbar">
+        <div class="tab"><svg class="i"><use href="#i-today"/></svg>Oggi</div>
+        <div class="tab"><svg class="i"><use href="#i-plan"/></svg>Piano</div>
+        <div class="tab"><svg class="i"><use href="#i-foods"/></svg>Alimenti</div>
+        <div class="tab on"><svg class="i"><use href="#i-history"/></svg>Storico</div>
+        <div class="tab"><svg class="i"><use href="#i-user"/></svg>Profilo</div>
+      </nav>
+    </div></div>
+    <figcaption><b>5 · Storico</b>Ogni giorno è un righello con la tacca del tuo limite. Sopra la tacca, il colore diventa arancione: in un attimo vedi quali giorni hai sforato e in quale pasto.</figcaption>
+  </figure>
+
+  <!-- 6. VOCE: ASCOLTO -->
+  <figure>
+    <div class="phone"><div class="screen listen">
+      <div class="status" style="color:#fff"><span class="num">13:05</span><span class="dots"><i style="border-color:#fff"></i></span></div>
+      <div class="content">
+        <div class="sheet-h" style="color:#fff"><span></span><button class="iconbtn" aria-label="Chiudi" style="color:#fff"><svg class="i"><use href="#i-close"/></svg></button></div>
+        <p class="l-hint">Ti ascolto…</p>
+        <p class="l-text">A pranzo ho mangiato ottanta grammi di pasta al pomodoro, un'insalata con un cucchiaio d'olio, una mela e due crostini<span class="l-caret"></span></p>
+      </div>
+      <div class="l-foot">
+        <div class="pulse"><span></span><span></span><div class="mic"><svg class="i"><use href="#i-mic"/></svg></div></div>
+        <p class="l-ex">Dì cosa e quanto: «80 grammi di pasta», «due uova», «una mela»</p>
+        <button class="btn l-done">Fine</button>
+      </div>
+    </div></div>
+    <figcaption><b>6 · Dimmi cosa hai mangiato</b>Parli normalmente e la frase si scrive mentre parli. Se il microfono non è disponibile (succede su alcuni iPhone), compare un campo di testo e usi il microfono della tastiera.</figcaption>
+  </figure>
+
+  <!-- 7. VOCE: CONFERMA -->
+  <figure>
+    <div class="phone"><div class="screen">
+      <div class="status"><span class="num">13:05</span><span class="dots"><i></i></span></div>
+      <div class="content">
+        <div class="sheet-h"><h2>Ho capito questo</h2><button class="iconbtn" aria-label="Chiudi"><svg class="i"><use href="#i-close"/></svg></button></div>
+        <div class="pasti" style="margin-top:4px"><div>Colazione</div><div class="on">Pranzo</div><div>Spuntini</div><div>Cena</div></div>
+
+        <div class="panel res" style="margin-top:12px">
+          <div class="r"><div class="n">Pasta di semola, cruda<small class="num">80 g</small></div><div class="kc num">282<small>kcal</small></div></div>
+          <div class="r"><div class="n">Passata di pomodoro<small><span class="num">100 g</span> · porzione tipica</small></div><div class="kc num">36<small>kcal</small></div></div>
+          <div class="r"><div class="n">Lattuga<small><span class="num">80 g</span> · porzione tipica</small></div><div class="kc num">12<small>kcal</small></div></div>
+          <div class="r"><div class="n">Olio extravergine<small><span class="num">10 g</span> · 1 cucchiaio</small></div><div class="kc num">90<small>kcal</small></div></div>
+          <div class="r"><div class="n">Mela<small><span class="num">150 g</span> · 1 mela</small></div><div class="kc num">80<small>kcal</small></div></div>
+        </div>
+
+        <div class="sec">Non riconosciuto</div>
+        <div class="panel res unk">
+          <div class="r"><div class="n">«due crostini»<small>Cercalo nei tuoi alimenti o sul web</small></div><span class="mini">Cerca</span></div>
+        </div>
+        <p class="src" style="text-align:left;margin-left:2px">Tocca una riga per cambiare grammi o alimento.</p>
+      </div>
+      <div class="bottom-cta"><button class="btn">Aggiungi 5 alimenti · <span class="num">500 kcal</span></button></div>
+    </div></div>
+    <figcaption><b>7 · Controlla e salva</b>Prima di salvare vedi cosa ha capito l'app. Dove non hai detto i grammi usa la porzione tipica e te lo segnala. Quello che non riconosce resta da parte, con un pulsante per cercarlo.</figcaption>
+  </figure>
+
+  <!-- 8. PIANO: COSA TI PIACE -->
+  <figure>
+    <div class="phone"><div class="screen">
+      <div class="status"><span class="num">18:30</span><span class="dots"><i></i></span></div>
+      <div class="content">
+        <div class="topbar"><button class="iconbtn" aria-label="Indietro"><svg class="i"><use href="#i-left"/></svg></button><h2>Cosa ti piace?</h2><span style="width:40px"></span></div>
+        <p class="small muted" style="line-height:1.45">Tocca i cibi che mangi volentieri. Il piano userà solo questi.</p>
+
+        <div class="grp">Carne e pesce</div>
+        <div class="tags"><span class="tg on">Petto di pollo</span><span class="tg on">Tacchino</span><span class="tg">Manzo magro</span><span class="tg on">Merluzzo</span><span class="tg on">Salmone</span><span class="tg on">Tonno al naturale</span></div>
+        <div class="grp">Uova, latticini e legumi</div>
+        <div class="tags"><span class="tg on">Uova</span><span class="tg on">Yogurt greco</span><span class="tg">Ricotta</span><span class="tg on">Parmigiano</span><span class="tg on">Ceci</span><span class="tg on">Lenticchie</span><span class="tg">Fagioli</span></div>
+        <div class="grp">Cereali e pane</div>
+        <div class="tags"><span class="tg on">Pasta</span><span class="tg on">Riso</span><span class="tg">Farro</span><span class="tg on">Pane integrale</span><span class="tg on">Fiocchi d'avena</span><span class="tg on">Patate</span></div>
+        <div class="grp">Verdura e frutta</div>
+        <div class="tags"><span class="tg on">Zucchine</span><span class="tg on">Pomodorini</span><span class="tg on">Lattuga</span><span class="tg">Broccoli</span><span class="tg on">Mela</span><span class="tg on">Banana</span><span class="tg">Kiwi</span><span class="tg">Arance</span></div>
+      </div>
+      <div class="plan-foot">
+        <p class="ok"><svg class="i"><use href="#i-check"/></svg>Hai scelto abbastanza cibi per ogni gruppo</p>
+        <button class="btn">Crea il piano · <span class="num">24</span> cibi</button>
+      </div>
+    </div></div>
+    <figcaption><b>8 · Cosa ti piace</b>Scegli i cibi divisi per gruppo. Se ne mancano per costruire pasti completi, l'app dice quali gruppi completare prima di creare il piano.</figcaption>
+  </figure>
+
+  <!-- 9. PIANO: LA SETTIMANA -->
+  <figure>
+    <div class="phone"><div class="screen">
+      <div class="status"><span class="num">8:02</span><span class="dots"><i></i></span></div>
+      <div class="content">
+        <div class="topbar" style="height:44px"><div><h2 style="font-size:20px">Piano</h2></div><span class="link small">Nuova settimana</span></div>
+        <p class="small muted" style="margin-top:-2px">Settimana 1 · 22–28 dicembre</p>
+        <div class="week num"><div>L<b>22</b></div><div class="on">M<b>23</b></div><div>M<b>24</b></div><div>G<b>25</b></div><div>V<b>26</b></div><div>S<b>27</b></div><div>D<b>28</b></div></div>
+
+        <div class="panel dsum">
+          <div class="t num"><span><b>2.077</b> di 2.190 kcal</span><span class="pok"><svg class="i"><use href="#i-check"/></svg>Proteine 118 / 117 g</span></div>
+          <div class="ruler thin">
+            <span class="seg" style="width:18.7%;background:var(--m-col)"></span><span class="seg" style="width:31.6%;background:var(--m-pra)"></span><span class="seg" style="width:9.2%;background:var(--m-spu)"></span><span class="seg" style="width:35.4%;background:var(--m-cen)"></span>
+          </div>
+        </div>
+
+        <div class="panel meal pm">
+          <h3><span><i style="background:var(--m-col)"></i>Colazione</span><span class="k num">409 kcal</span></h3>
+          <div class="item"><span>Yogurt greco 0%</span><span class="k num">200 g</span></div>
+          <div class="item"><span>Fiocchi d'avena</span><span class="k num">60 g</span></div>
+          <div class="item"><span>Banana</span><span class="k num">120 g</span></div>
+          <div class="eat"><span class="done"><svg class="i"><use href="#i-check"/></svg>Nel diario</span></div>
+        </div>
+
+        <div class="panel meal pm">
+          <h3><span><i style="background:var(--m-pra)"></i>Pranzo</span><span class="k num">692 kcal</span></h3>
+          <div class="item"><span>Pasta di semola, cruda</span><span class="k num">110 g</span></div>
+          <div class="item"><span>Tonno al naturale</span><span class="k num">100 g</span></div>
+          <div class="item"><span>Pomodorini</span><span class="k num">150 g</span></div>
+          <div class="item"><span>Olio extravergine · Parmigiano</span><span class="k num">15 g · 10 g</span></div>
+          <div class="eat"><span class="mini solid">Mangiato</span></div>
+        </div>
+
+        <div class="panel meal pm collapsed"><h3><span><i style="background:var(--m-spu)"></i>Spuntino</span><span class="k num">201 kcal <svg class="i" style="width:18px;height:18px;vertical-align:-4px;color:var(--ink-3)"><use href="#i-chev-down"/></svg></span></h3></div>
+      </div>
+      <nav class="tabbar">
+        <div class="tab"><svg class="i"><use href="#i-today"/></svg>Oggi</div>
+        <div class="tab on"><svg class="i"><use href="#i-plan"/></svg>Piano</div>
+        <div class="tab"><svg class="i"><use href="#i-foods"/></svg>Alimenti</div>
+        <div class="tab"><svg class="i"><use href="#i-history"/></svg>Storico</div>
+        <div class="tab"><svg class="i"><use href="#i-user"/></svg>Profilo</div>
+      </nav>
+    </div></div>
+    <figcaption><b>9 · Il piano della settimana</b>Per ogni giorno i 4 pasti con i grammi, sempre dentro le tue calorie e con le proteine che ti servono. «Mangiato» copia il pasto nel diario con un tocco; toccando un cibo lo sostituisci e le dosi si ricalcolano.</figcaption>
+  </figure>
+
+  <!-- 10. PIANO: VARIAZIONI -->
+  <figure>
+    <div class="phone"><div class="screen">
+      <div class="status"><span class="num">19:10</span><span class="dots"><i></i></span></div>
+      <div class="content">
+        <div class="topbar"><button class="iconbtn" aria-label="Indietro"><svg class="i"><use href="#i-left"/></svg></button><h2>Settimana 2</h2><span style="width:40px"></span></div>
+        <p class="small" style="line-height:1.45"><b>6 cambi per variare.</b> <span class="muted">Le dosi sono già ricalcolate: calorie e proteine restano nei tuoi limiti.</span></p>
+
+        <div class="panel res vars" style="margin-top:12px">
+          <div class="r"><span class="cb on"><svg class="i"><use href="#i-check"/></svg></span><div class="n"><small>Lun · Cena</small>Petto di pollo <svg class="i ar"><use href="#i-swap"/></svg> Merluzzo <span class="g num">200 g</span></div></div>
+          <div class="r"><span class="cb on"><svg class="i"><use href="#i-check"/></svg></span><div class="n"><small>Mar · Pranzo</small>Pasta <svg class="i ar"><use href="#i-swap"/></svg> Riso <span class="g num">100 g</span></div></div>
+          <div class="r"><span class="cb on"><svg class="i"><use href="#i-check"/></svg></span><div class="n"><small>Mer · Colazione</small>Banana <svg class="i ar"><use href="#i-swap"/></svg> Mela <span class="g num">150 g</span></div></div>
+          <div class="r"><span class="cb"></span><div class="n"><small>Gio · Cena</small>Salmone <svg class="i ar"><use href="#i-swap"/></svg> Uova <span class="g num">3 uova</span></div></div>
+          <div class="r"><span class="cb on"><svg class="i"><use href="#i-check"/></svg></span><div class="n"><small>Ven · Pranzo</small>Tonno <svg class="i ar"><use href="#i-swap"/></svg> Lenticchie <span class="g num">80 g secche</span></div></div>
+          <div class="r"><span class="cb on"><svg class="i"><use href="#i-check"/></svg></span><div class="n"><small>Sab · Spuntino</small>Mandorle <svg class="i ar"><use href="#i-swap"/></svg> Yogurt greco <span class="g num">170 g</span></div></div>
+        </div>
+
+        <div class="wsum num"><span>Media della settimana</span><b>2.104 kcal · 121 g proteine</b></div>
+      </div>
+      <div class="bottom-cta two">
+        <button class="btn ghost">Altre proposte</button>
+        <button class="btn">Applica 5 cambi</button>
+      </div>
+    </div></div>
+    <figcaption><b>10 · Le variazioni</b>Dalla seconda settimana l'app propone dei cambi con cibi simili tra quelli che ti piacciono. Togli la spunta a quelli che non vuoi, oppure chiedi altre proposte.</figcaption>
+  </figure>
+
+</main>
+
+<section class="system">
+  <h2>Colori e caratteri</h2>
+  <div class="sw">
+    <div><i style="background:#F1F2F4;border:1px solid #DDE0E5"></i>Sfondo</div>
+    <div><i style="background:#14171C"></i>Testo</div>
+    <div><i style="background:#2343D8"></i>Azioni e obiettivo</div>
+    <div><i style="background:linear-gradient(90deg,#A9B8FF 25%,#5672F2 25% 50%,#2343D8 50% 75%,#14257F 75%)"></i>I quattro pasti</div>
+    <div><i style="background:#F06A26"></i>Oltre il limite</div>
+  </div>
+  <p>Un blu deciso per le azioni e per il tuo obiettivo; i quattro pasti in quattro tonalità dello stesso blu, dalla più chiara del mattino alla più scura della sera; l'arancione compare solo quando superi il limite. Il carattere è quello del telefono (San Francisco su iPhone, Roboto su Android), con i numeri tutti della stessa larghezza così le colonne restano allineate. L'app seguirà anche il tema scuro del telefono, con gli stessi colori adattati.</p>
+</section>
+
+</body>
+</html>
