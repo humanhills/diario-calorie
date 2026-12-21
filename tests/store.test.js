@@ -47,7 +47,7 @@ test('invalid backup is refused', () => {
   for (const t of ['', 'ciao', '{"app":"altro"}', '{"app":"diario-calorie","version":1}', '{"app":"diario-calorie","version":1,"state":{"days":3}}']) {
     const r = parseBackup(t);
     assert.equal(r.ok, false, t);
-    assert.equal(r.error, 'Il file non è un backup di Diario Calorie.');
+    assert.equal(r.error, 'Il file non è un backup di KCounter.');
   }
 });
 test('replace swaps state and persists', () => {

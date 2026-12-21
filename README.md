@@ -1,4 +1,4 @@
-# Diario Calorie
+# KCounter
 
 Una web app per il telefono, semplice e in italiano, che:
 

@@ -4,7 +4,7 @@ import { dayKey } from './format.js';
 
 export const STORAGE_KEY = 'diario-calorie:v1';
 const CORRUPT_KEY = 'diario-calorie:corrupt';
-const BACKUP_ERROR = 'Il file non è un backup di Diario Calorie.';
+const BACKUP_ERROR = 'Il file non è un backup di KCounter.';
 const SAVE_ERROR = 'Non riesco a salvare i dati sul telefono: la memoria potrebbe essere piena. Scarica un backup dal Profilo.';
 
 export function emptyState() {

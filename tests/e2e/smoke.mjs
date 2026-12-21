@@ -66,6 +66,8 @@ try {
     return y ? f.fmtDateFull(k) : f.keyToDate(k).toLocaleDateString('it-IT', { day: 'numeric', month: 'long' });
   }, [days, year]);
   check('onboarding step 1 of 2', (await page.textContent('#view')).includes('1 di 2'));
+  const manifest = await page.evaluate(() => fetch('manifest.webmanifest').then((r) => r.json()));
+  check('app name is KCounter (title, manifest, welcome)', (await page.title()) === 'KCounter' && manifest.name === 'KCounter' && manifest.short_name === 'KCounter' && (await page.textContent('#view')).includes('Benvenuto in KCounter'));
   await page.click('form button:has-text("Uomo")');
   const inputs = page.locator('form input');
   await inputs.nth(0).fill('40');

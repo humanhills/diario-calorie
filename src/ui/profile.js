@@ -165,7 +165,7 @@ function renderForm(root, { editing }) {
     head.replaceChildren(
       h('div', { class: 'topbar ob-top' }, back, h('div', { class: 'steps', 'aria-hidden': 'true' }, h('i', { class: 'on' }), h('i', { class: n === 2 ? 'on' : '' })), h('span', { class: 'xs muted', style: { fontWeight: '700' } }, `${n} di 2`)),
       h('div', { class: 'obh' }, n === 1
-        ? [h('h1', null, 'Parliamo di te'), h('p', null, 'Servono per calcolare quante calorie ti servono. Restano solo sul tuo telefono.')]
+        ? [h('p', { class: 'eyebrow' }, 'Benvenuto in KCounter'), h('h1', null, 'Parliamo di te'), h('p', null, 'Servono per calcolare quante calorie ti servono. Restano solo sul tuo telefono.')]
         : [h('h1', null, 'Qual è il tuo obiettivo?'), h('p', null, 'Puoi cambiarlo quando vuoi dal Profilo.')]));
     root.scrollTo?.(0, 0);
     window.scrollTo(0, 0);
@@ -352,7 +352,7 @@ export function downloadBackup() {
   commit((s) => { s.lastBackup = now.toISOString(); });
   const blob = new Blob([exportBackup(store.state)], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
-  const a = h('a', { href: url, download: `diario-calorie-${dayKey(now)}.json` });
+  const a = h('a', { href: url, download: `kcounter-${dayKey(now)}.json` });
   document.body.append(a);
   a.click();
   a.remove();

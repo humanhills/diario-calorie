@@ -1,6 +1,6 @@
 {
-  "name": "Diario Calorie",
-  "short_name": "Diario Calorie",
+  "name": "KCounter",
+  "short_name": "KCounter",
   "description": "Calorie, proteine e sale, piano settimanale, pressione e analisi. I dati restano sul telefono.",
   "lang": "it",
   "start_url": "./",
