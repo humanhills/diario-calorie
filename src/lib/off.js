@@ -16,6 +16,11 @@ export function mapProduct(p) {
   if (!Number.isFinite(kcal)) return null;
   const brand = String(p.brands || '').split(',')[0].trim();
   const serving = Number(p.serving_quantity);
+  const saltRaw = Number(n.salt_100g);
+  const sodium = Number(n.sodium_100g);
+  let salt = null;
+  if (n.salt_100g != null && Number.isFinite(saltRaw)) salt = Math.round(saltRaw * 100) / 100;
+  else if (n.sodium_100g != null && Number.isFinite(sodium)) salt = Math.round(sodium * 2.5 * 100) / 100;
   return {
     id: `off-${p.code}`,
     name: brand ? `${name} · ${brand}` : name,
@@ -25,6 +30,7 @@ export function mapProduct(p) {
     carbs: r1(n.carbohydrates_100g),
     protein: r1(n.proteins_100g),
     fat: r1(n.fat_100g),
+    salt,
     portion: Number.isFinite(serving) && serving > 0 ? { label: 'porzione', grams: Math.round(serving) } : null,
     min: null, max: null, step: null,
     synonyms: [],

@@ -50,3 +50,10 @@ test('fetchBarcode: unknown product answered with HTTP 404 is "not found", not o
   const fetch500 = async () => ({ ok: false, status: 500, json: async () => ({}) });
   await assert.rejects(fetchBarcode('8000000000000', { fetch: fetch500 }), /offline/);
 });
+
+test('mapProduct reads salt_100g, else sodium x 2.5, else null', () => {
+  const base = { code: '1', product_name: 'X', nutriments: { 'energy-kcal_100g': 100 } };
+  assert.equal(mapProduct({ ...base, nutriments: { ...base.nutriments, salt_100g: 1.2 } }).salt, 1.2);
+  assert.equal(mapProduct({ ...base, nutriments: { ...base.nutriments, sodium_100g: 0.4 } }).salt, 1);
+  assert.equal(mapProduct(base).salt, null);
+});
