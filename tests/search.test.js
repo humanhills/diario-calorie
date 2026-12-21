@@ -43,3 +43,10 @@ test('fetchBarcode', async () => {
   assert.equal((await fetchBarcode('8000000000042', { fetch: fakeFetch(fixture('off-product.json')) })).name, 'Fette biscottate integrali · Marca C');
   assert.equal(await fetchBarcode('1', { fetch: fakeFetch({ status: 0 }) }), null);
 });
+
+test('fetchBarcode: unknown product answered with HTTP 404 is "not found", not offline', async () => {
+  const fetch404 = async () => ({ ok: false, status: 404, json: async () => ({ status: 0, status_verbose: 'product not found' }) });
+  assert.equal(await fetchBarcode('8000000000000', { fetch: fetch404 }), null);
+  const fetch500 = async () => ({ ok: false, status: 500, json: async () => ({}) });
+  await assert.rejects(fetchBarcode('8000000000000', { fetch: fetch500 }), /offline/);
+});

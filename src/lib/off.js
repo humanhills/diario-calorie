@@ -41,8 +41,14 @@ async function getJson(url, { fetch = globalThis.fetch, signal } = {}) {
     if (e?.name === 'AbortError') throw e;
     throw new Error('offline');
   }
-  if (!res.ok) throw new Error('offline');
-  return res.json();
+  // Open Food Facts answers an unknown barcode with 404 and a JSON body (status 0).
+  if (!res.ok && res.status !== 404) throw new Error('offline');
+  try {
+    return await res.json();
+  } catch {
+    if (res.status === 404) return {};
+    throw new Error('offline');
+  }
 }
 
 export async function searchOFF(query, opts = {}) {
