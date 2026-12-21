@@ -367,6 +367,13 @@ export function swapItem(week, date, meal, index, newFoodId, targets, foodsById)
   return w;
 }
 
+// Re-solve grams for the days from `fromDate` on (e.g. after a profile change).
+export function resolveWeek(week, targets, foodsById, fromDate) {
+  const w = clone(week);
+  for (const d of w.days) if (d.date >= fromDate) solveDay(d, targets, foodsById);
+  return w;
+}
+
 export function proposeVariations(week, likedFoods, targets, rng = Math.random) {
   const foodsById = new Map(likedFoods.map((f) => [f.id, f]));
   const next = clone(week);

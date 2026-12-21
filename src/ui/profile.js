@@ -1,5 +1,7 @@
 // Onboarding form, needs results and the Profilo tab.
-import { store, navigate, commit, rerender } from './app.js';
+import { store, navigate, commit, rerender, toast, confirmSheet } from './app.js';
+import { refreshPlanTargets } from './plan.js';
+import { exportBackup, parseBackup, emptyState } from '../lib/store.js';
 import { h, icon, numberField, segmented, choices, topbar } from './components.js';
 import { ACTIVITY, RATES, computeNeeds } from '../lib/needs.js';
 import { dayKey, addDays, fmtInt, fmtNum, fmtDateFull } from '../lib/format.js';
@@ -108,6 +110,7 @@ function renderForm(root, { editing }) {
       s.profile = profile;
       if (!s.firstUse) s.firstUse = dayKey();
     });
+    refreshPlanTargets();
     navigate('profilo', editing ? null : 'risultati');
   });
 
@@ -145,6 +148,7 @@ export function renderProfile(root) {
   root.append(
     topbar('Profilo', { left: true }),
     ...needsBlocks(),
+    dataSection(),
   );
 }
 
@@ -197,6 +201,7 @@ function needsBlocks() {
     out.push(h('p', { class: 'section-title' }, 'Ritmo'));
     out.push(segmented(RATES.map((r) => ({ value: r, label: `${fmtRate(r)} kg` })), p.goal.rate ?? 0.5, (v) => {
       commit((s) => { s.profile = { ...s.profile, goal: { ...s.profile.goal, rate: v } }; });
+      refreshPlanTargets();
       rerender();
     }, { label: 'Ritmo a settimana' }));
   }
@@ -217,4 +222,61 @@ function installHint() {
     h('div', { class: 'grow' }, h('b', null, 'Mettila sulla schermata Home. '), `Si apre come un\u2019app e i tuoi dati sono più al sicuro: ${how}.`),
     h('button', { class: 'iconbtn', type: 'button', 'aria-label': 'Chiudi il suggerimento', onclick: () => { commit((s) => { s.installHintClosed = true; }); box.remove(); } }, icon('close')));
   return box;
+}
+
+// ---------- backup and data ----------
+export function backupDue(state = store.state, today = dayKey()) {
+  if (!state.profile) return false;
+  if (state.backupSnooze && state.backupSnooze > today) return false;
+  if (!state.lastBackup) return !!state.firstUse && state.firstUse <= addDays(today, -7);
+  return dayKey(new Date(state.lastBackup)) <= addDays(today, -30);
+}
+
+export function downloadBackup() {
+  const now = new Date();
+  commit((s) => { s.lastBackup = now.toISOString(); });
+  const blob = new Blob([exportBackup(store.state)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = h('a', { href: url, download: `diario-calorie-${dayKey(now)}.json` });
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+  toast('Backup scaricato');
+}
+
+function dataSection() {
+  const s = store.state;
+  const err = h('p', { class: 'err', hidden: true, role: 'alert' });
+  const file = h('input', { type: 'file', accept: '.json,application/json', hidden: true, 'aria-label': 'File di backup' });
+  file.addEventListener('change', async () => {
+    const f = file.files?.[0];
+    file.value = '';
+    if (!f) return;
+    err.hidden = true;
+    const r = parseBackup(await f.text());
+    if (!r.ok) { err.textContent = r.error; err.hidden = false; return; }
+    const ok = await confirmSheet({ title: 'Ripristina backup', text: 'Sostituire i dati attuali con quelli del backup?', yes: 'Sostituisci', danger: true });
+    if (!ok) return;
+    const res = store.replace(r.state);
+    if (!res.ok) { toast(res.error); return; }
+    toast('Backup ripristinato');
+    navigate('oggi');
+  });
+  const last = s.lastBackup ? `Ultimo backup: ${fmtDateFull(dayKey(new Date(s.lastBackup)))}.` : 'Non hai ancora fatto un backup.';
+  return h('section', { 'aria-label': 'I tuoi dati' },
+    h('p', { class: 'section-title' }, 'I tuoi dati'),
+    h('div', { class: 'panel pad stack' },
+      h('p', { class: 'small', style: { lineHeight: '1.45' } }, 'I dati restano solo su questo telefono. Scarica un backup ogni tanto e conservalo: ti serve se cambi telefono o se il browser cancella i dati. ', h('span', { class: 'muted' }, last)),
+      h('button', { class: 'btn', type: 'button', onclick: downloadBackup }, 'Scarica backup'),
+      h('button', { class: 'btn ghost', type: 'button', onclick: () => file.click() }, 'Ripristina backup'),
+      file, err),
+    h('div', { style: { marginTop: '12px' } },
+      h('button', { class: 'btn danger', type: 'button', onclick: async () => {
+        const ok = await confirmSheet({ title: 'Cancella tutti i dati', text: 'Profilo, diario, alimenti aggiunti e piano verranno cancellati da questo telefono. Non si può annullare: se vuoi, scarica prima un backup.', yes: 'Cancella tutto', danger: true });
+        if (!ok) return;
+        store.replace(emptyState());
+        toast('Dati cancellati');
+        navigate('oggi');
+      } }, 'Cancella tutti i dati')));
 }

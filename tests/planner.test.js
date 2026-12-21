@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildWeek, checkLikes, dayTotals, proposeVariations, applyVariations, swapItem, MEAL_SHARE } from '../src/lib/planner.js';
+import { buildWeek, checkLikes, dayTotals, proposeVariations, applyVariations, swapItem, resolveWeek, MEAL_SHARE } from '../src/lib/planner.js';
 import { BASE_FOODS } from '../src/data/foods.js';
 
 function rng(seed) {
@@ -124,4 +124,14 @@ test('impossible protein is reported', () => {
   const few = ['pasta-semola', 'riso', 'zucchine', 'pomodorini', 'lattuga', 'mela', 'banana', 'olio-evo'].map((id) => byId.get(id));
   const { problems } = buildWeek(targets, few, '2026-12-22', rng(1));
   assert.ok(problems.includes('Con i cibi scelti non riesco a raggiungere le proteine: aggiungi carne, pesce, uova o legumi.'));
+});
+
+test('resolveWeek re-solves the days from a date with new targets, earlier days unchanged', () => {
+  const { week } = buildWeek(targets, liked, '2026-12-22', rng(11));
+  const newTargets = { target: 1900, protein: 110 };
+  const likedMap = new Map(liked.map((f) => [f.id, f]));
+  const w = resolveWeek(week, newTargets, likedMap, '2026-12-25');
+  assert.deepEqual(w.days.slice(0, 3), week.days.slice(0, 3));
+  assertWithinLimits({ days: w.days.slice(3) }, newTargets, 'resolved');
+  assert.notEqual(w, week);
 });
