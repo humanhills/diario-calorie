@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createStore, emptyState, exportBackup, parseBackup, addEntry, removeEntry, updateEntry, STORAGE_KEY } from '../src/lib/store.js';
+import { createStore, emptyState, exportBackup, parseBackup, addEntry, removeEntry, updateEntry, STORAGE_KEY, migrate, addWeight, addPressure, removeById } from '../src/lib/store.js';
 
 function fake(initial = {}) {
   const data = { ...initial };
@@ -80,3 +80,58 @@ test('allFoods hides overridden base foods, applies edits and appends user foods
   assert.equal(s.food('pera').kcal, 40);
   assert.ok(all.find((f) => f.id === 'u-1'));
 });
+
+// The v1 emptyState() shape, kept literally so migration is tested against real old data.
+const emptyStateV1Fixture = {
+  version: 1, profile: null, foods: [], favorites: [], usage: {}, overrides: {}, days: {},
+  likes: [], plan: null, planHistory: [], lastBackup: null, firstUse: null,
+};
+test('v1 state migrates without loss and seeds the first weight', () => {
+  const v1 = { ...emptyStateV1Fixture, profile: { weight: 84 }, firstUse: '2026-12-21', days: { '2026-12-21': [entry()] } };
+  const s = migrate(structuredClone(v1));
+  assert.equal(s.version, 2);
+  assert.deepEqual(s.days, v1.days);
+  assert.deepEqual(s.pressure, []); assert.deepEqual(s.labs, []); assert.deepEqual(s.progressPhotos, []);
+  assert.equal(s.weights.length, 1); assert.equal(s.weights[0].kg, 84); assert.equal(s.weights[0].date, '2026-12-21');
+  assert.ok(s.weights[0].id);
+});
+test('migrate without a profile adds empty lists and no weight', () => {
+  const s = migrate(structuredClone(emptyStateV1Fixture));
+  assert.equal(s.version, 2); assert.deepEqual(s.weights, []);
+});
+test('createStore loads a v1 blob from storage and returns v2', () => {
+  const st = fake({ [STORAGE_KEY]: JSON.stringify({ ...emptyStateV1Fixture, profile: { weight: 70 }, firstUse: '2026-12-01' }) });
+  const s = createStore(st);
+  assert.equal(s.state.version, 2);
+  assert.equal(s.state.weights[0].kg, 70);
+  assert.equal(s.state.profile.weight, 70);
+});
+test('addWeight reports when it is the latest', () => {
+  const s = migrate({ ...emptyState(), version: 1, profile: { weight: 84 }, firstUse: '2026-12-01' });
+  assert.equal(addWeight(s, { date: '2026-12-22', kg: 83 }).latest, true);
+  assert.equal(addWeight(s, { date: '2026-12-10', kg: 83.5 }).latest, false);
+  assert.deepEqual(s.weights.map((w) => w.date), ['2026-12-01', '2026-12-10', '2026-12-22']);
+});
+test('addWeight on the same date replaces that day', () => {
+  const s = migrate({ ...emptyState(), version: 1, profile: { weight: 84 }, firstUse: '2026-12-01' });
+  addWeight(s, { date: '2026-12-01', kg: 83.8 });
+  assert.equal(s.weights.length, 1); assert.equal(s.weights[0].kg, 83.8);
+});
+test('addPressure keeps readings newest first; removeById removes', () => {
+  const s = emptyState();
+  addPressure(s, { at: '2026-12-21T08:00', sys: 120, dia: 80 });
+  const b = addPressure(s, { at: '2026-12-22T08:00', sys: 130, dia: 85, pulse: 70, note: 'caffè' });
+  assert.deepEqual(s.pressure.map((p) => p.sys), [130, 120]);
+  removeById(s, 'pressure', b.id);
+  assert.deepEqual(s.pressure.map((p) => p.sys), [120]);
+});
+test('backup v2 round-trips photos; v1 backups still restore', () => {
+  const st = migrate({ ...emptyState(), profile: { weight: 80 } });
+  const r = parseBackup(exportBackup(st, [{ id: 'p1', type: 'image/jpeg', data: 'AAAA' }]));
+  assert.ok(r.ok); assert.equal(r.photos[0].id, 'p1'); assert.equal(r.state.version, 2);
+  assert.equal(JSON.parse(exportBackup(st)).version, 2);
+  const v1text = JSON.stringify({ app: 'diario-calorie', version: 1, state: { ...emptyStateV1Fixture, profile: { weight: 70 } } });
+  const r1 = parseBackup(v1text);
+  assert.ok(r1.ok); assert.deepEqual(r1.photos, []); assert.equal(r1.state.version, 2); assert.equal(r1.state.weights[0].kg, 70);
+});
+test('a non-backup file is refused', () => assert.equal(parseBackup('{"a":1}').ok, false));

@@ -9,7 +9,7 @@ const SAVE_ERROR = 'Non riesco a salvare i dati sul telefono: la memoria potrebb
 
 export function emptyState() {
   return {
-    version: 1,
+    version: 2,
     profile: null,
     foods: [],
     favorites: [],
@@ -21,7 +21,49 @@ export function emptyState() {
     planHistory: [],
     lastBackup: null,
     firstUse: null,
+    pressure: [],
+    labs: [],
+    weights: [],
+    progressPhotos: [],
+    gaugeSeen: null,
   };
+}
+
+const LISTS = ['pressure', 'labs', 'weights', 'progressPhotos'];
+
+// Bring any saved state (v1 or v2) to the v2 shape, in place. v1 data is kept as is.
+export function migrate(s) {
+  for (const k of LISTS) if (!Array.isArray(s[k])) s[k] = [];
+  if (!('gaugeSeen' in s)) s.gaugeSeen = null;
+  if (s.version !== 2) {
+    s.version = 2;
+    if (s.profile && Number.isFinite(s.profile.weight) && !s.weights.length) {
+      s.weights.push({ id: newId('w'), date: s.firstUse || dayKey(new Date()), kg: s.profile.weight });
+    }
+  }
+  return s;
+}
+
+// Adds a weight (one per date: the same date replaces it). Returns whether it is now the latest.
+export function addWeight(state, { date, kg }) {
+  const list = state.weights.filter((w) => w.date !== date);
+  const item = { id: newId('w'), date, kg };
+  list.push(item);
+  list.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+  state.weights = list;
+  return { item, latest: list[list.length - 1] === item };
+}
+
+// Adds a blood pressure reading; the list stays newest first.
+export function addPressure(state, { at, sys, dia, pulse = null, note = '' }) {
+  const item = { id: newId('bp'), at, sys, dia, pulse, note };
+  state.pressure.push(item);
+  state.pressure.sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0));
+  return item;
+}
+
+export function removeById(state, listName, id) {
+  state[listName] = (state[listName] || []).filter((x) => x.id !== id);
 }
 
 function isValidState(s) {
@@ -33,7 +75,7 @@ function isValidState(s) {
 }
 
 function withDefaults(s) {
-  return { ...emptyState(), ...s };
+  return migrate({ ...emptyState(), version: s?.version ?? 1, ...s });
 }
 
 export function createStore(storage = globalThis.localStorage) {
@@ -129,17 +171,20 @@ export function removeEntry(state, key, id) {
   else delete state.days[key];
 }
 
-export function exportBackup(state) {
-  return JSON.stringify({ app: 'diario-calorie', version: 1, exportedAt: new Date().toISOString(), state }, null, 1);
+// photos: [{ id, type, data }] with data in base64.
+export function exportBackup(state, photos = []) {
+  return JSON.stringify({ app: 'diario-calorie', version: 2, exportedAt: new Date().toISOString(), state, photos }, null, 1);
 }
 
 export function parseBackup(text) {
   try {
     const obj = JSON.parse(text);
-    if (obj?.app !== 'diario-calorie' || obj.version !== 1) return { ok: false, error: BACKUP_ERROR };
-    const st = withDefaults(obj.state || {});
-    if (!obj.state || !isValidState(st)) return { ok: false, error: BACKUP_ERROR };
-    return { ok: true, state: st };
+    if (obj?.app !== 'diario-calorie' || (obj.version !== 1 && obj.version !== 2)) return { ok: false, error: BACKUP_ERROR };
+    if (!obj.state || typeof obj.state !== 'object') return { ok: false, error: BACKUP_ERROR };
+    const st = withDefaults(obj.state);
+    if (!isValidState(st)) return { ok: false, error: BACKUP_ERROR };
+    const photos = Array.isArray(obj.photos) ? obj.photos.filter((p) => p && typeof p.id === 'string' && typeof p.data === 'string') : [];
+    return { ok: true, state: st, photos };
   } catch {
     return { ok: false, error: BACKUP_ERROR };
   }
