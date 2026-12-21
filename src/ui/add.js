@@ -6,7 +6,7 @@ import { searchOFF } from '../lib/off.js';
 import { valuesFor, sumValues, normalize } from '../lib/nutrition.js';
 import { computeNeeds } from '../lib/needs.js';
 import { addEntry, updateEntry, removeEntry, newId } from '../lib/store.js';
-import { dayKey, keyToDate, parseNumber, fmtInt, fmtNum, fmtDec, MEALS, MEAL_LABEL } from '../lib/format.js';
+import { dayKey, keyToDate, parseNumber, fmtInt, fmtNum, fmtDec, MEALS, MEAL_LABEL, mealForHour } from '../lib/format.js';
 
 const MEAL_HOUR = { colazione: 8, pranzo: 13, spuntini: 16, cena: 20 };
 const OFFLINE = 'Ricerca sul web non disponibile: controlla la connessione.';
@@ -89,6 +89,11 @@ function foodRow(food, onPick, { note, star = true } = {}) {
 
 // ---------- search sheet ----------
 // onChoose(food, grams): pick a food for the caller instead of saving an entry (voice confirm).
+// How to add a food (voice, barcode, search, by hand). For now: the search sheet.
+export function openAddChoice({ day = dayKey(), meal = mealForHour(new Date().getHours()) } = {}) {
+  return openAddSheet({ day, meal });
+}
+
 export function openAddSheet({ day = dayKey(), meal, query = '', onChoose } = {}) {
   return openSheet((sheet, close) => {
     const { body } = sheetLayout(sheet, close, onChoose ? 'Scegli l\u2019alimento' : `Aggiungi a ${MEAL_LABEL[meal]}`);

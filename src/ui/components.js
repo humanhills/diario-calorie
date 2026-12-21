@@ -1,5 +1,5 @@
 // Small DOM helpers and shared components.
-import { parseNumber, fmtNum, fmtInt } from '../lib/format.js';
+import { parseNumber, fmtNum, fmtInt, fmtDec } from '../lib/format.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
@@ -158,4 +158,190 @@ export function topbar(title, { back, right, left = false } = {}) {
     back ? h('button', { class: 'iconbtn', type: 'button', 'aria-label': 'Indietro', onclick: back }, icon('left')) : (left ? null : h('span', { class: 'spacer' })),
     h(left ? 'h1' : 'h2', { class: left ? 'left' : null }, title),
     right || (left ? null : h('span', { class: 'spacer' })));
+}
+
+// ---------- v2 components ----------
+const reduceMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+function svgEl(tag, attrs = {}) {
+  const el = document.createElementNS(SVG_NS, tag);
+  for (const [k, v] of Object.entries(attrs)) if (v != null) el.setAttribute(k, String(v));
+  return el;
+}
+// Grams: one decimal under 10 (salt), whole numbers above.
+const fmtG = (g) => (Math.abs(g) < 10 && Math.round(g * 10) % 10 !== 0 ? fmtDec(g, 1) : fmtInt(Math.round(g)));
+
+// Count a number up from 0 (used by the gauge on its first view of the day).
+function countUp(el, end, delay, fmt = fmtInt) {
+  if (reduceMotion()) { el.textContent = fmt(end); return; }
+  const t0 = performance.now() + delay;
+  const dur = 900;
+  el.textContent = fmt(0);
+  const step = (t) => {
+    if (!el.isConnected && t - t0 > 2000) return;
+    const k = Math.max(0, Math.min(1, (t - t0) / dur));
+    el.textContent = fmt(Math.round(end * (1 - (1 - k) ** 3)));
+    if (k < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+
+// A macro ring. kind 'cap': a maximum (over it the ring turns red and shows "+x g oltre max");
+// kind 'goal': a target to reach (reached: a check appears).
+export function ring({ value, max, kind = 'cap', color, label, unitText = 'g', delay = 0 }) {
+  const v = Math.max(0, value || 0);
+  const over = kind === 'cap' && v > max;
+  const done = kind === 'goal' && v >= max;
+  const near = kind === 'cap' && !over && max > 0 && v >= 0.9 * max;
+  const p = max > 0 ? Math.min(1, v / max) : 0;
+  const el = h('div', { class: `macro${over ? ' over' : ''}${done ? ' done' : ''}${near ? ' near' : ''}`, role: 'img' });
+  const r = h('div', { class: 'ring' });
+  r.style.setProperty('--p', p.toFixed(3));
+  r.style.setProperty('--c', over ? 'var(--red)' : color);
+  r.style.setProperty('--d', `${delay}s`);
+  const svg = svgEl('svg', { viewBox: '0 0 64 64', 'aria-hidden': 'true' });
+  svg.append(svgEl('circle', { class: 'trk', cx: 32, cy: 32, r: 24 }), svgEl('circle', { class: 'val', cx: 32, cy: 32, r: 24 }));
+  r.append(svg, h('b', { class: 'num' }, fmtG(v), h('small', null, unitText)));
+  const lim = over
+    ? `+${fmtG(v - max)} ${unitText} oltre ${fmtG(max)}`
+    : `${kind === 'cap' ? 'max' : 'di'} ${fmtG(max)} ${unitText}`;
+  el.append(r, h('span', { class: 'lab' }, label), h('span', { class: 'lim num' }, lim));
+  el.setAttribute('aria-label', `${label}: ${fmtG(v)} ${unitText}, ${lim}`);
+  return el;
+}
+
+// The calorie gauge: remaining kcal in the middle, eaten and limit at the sides.
+// full: the whole sequence (about 1.6 s, first view of the day); otherwise a short one (0.6 s).
+export function gauge({ eaten, target, full = false }) {
+  const e = Math.max(0, Math.round(eaten || 0));
+  const left = target - e;
+  const over = left < 0;
+  const p = target > 0 ? Math.min(1, e / target) : 0;
+  const wrap = h('div', { class: `gauge-wrap ${full ? 'full' : 'quick'}` });
+  const g = h('div', { class: `gauge${over ? ' over' : ''}` });
+  g.style.setProperty('--p', p.toFixed(3));
+  const svg = svgEl('svg', { viewBox: '0 0 132 132', 'aria-hidden': 'true' });
+  const ticks = svgEl('g', { class: 'ticks' });
+  const n = 48;
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * 2 * Math.PI;
+    const l = svgEl('line', { x1: 66 + 59 * Math.cos(a), y1: 66 + 59 * Math.sin(a), x2: 66 + 64 * Math.cos(a), y2: 66 + 64 * Math.sin(a), class: i / n < p ? 'tk lit' : 'tk' });
+    l.style.setProperty('--i', i);
+    l.style.setProperty('--on', `${(0.45 + 1.1 * Math.sqrt(p ? (i / n) / p : 0) * 0.9).toFixed(2)}s`);
+    ticks.append(l);
+  }
+  const head = svgEl('g', { class: 'head' });
+  head.append(svgEl('circle', { cx: 114, cy: 66, r: 6.5 }));
+  svg.append(ticks, svgEl('circle', { class: 'trk', cx: 66, cy: 66, r: 48 }), svgEl('circle', { class: 'val', cx: 66, cy: 66, r: 48 }), head);
+  const fmtMid = (n) => (over ? `+${fmtInt(n)}` : fmtInt(n));
+  const mid = h('b', { class: 'num' }, fmtMid(Math.abs(left)));
+  g.append(svg, h('div', { class: 'mid' }, mid, h('span', null, 'kcal', h('br'), over ? 'in più' : 'rimaste')));
+  const eatenB = h('b', { class: 'num' }, fmtInt(e));
+  const targetB = h('b', { class: 'num' }, fmtInt(target));
+  wrap.append(h('div', { class: 'kc' },
+    h('div', { class: 'side l' }, h('span', { class: 'sic' }, icon('fork')), eatenB, h('span', null, 'mangiate')),
+    g,
+    h('div', { class: 'side r' }, h('span', { class: 'sic' }, icon('target')), targetB, h('span', null, 'il tuo limite'))));
+  wrap.setAttribute('role', 'img');
+  wrap.setAttribute('aria-label', `${fmtInt(e)} kcal mangiate su ${fmtInt(target)}: ${over ? `${fmtInt(-left)} in più` : `ne restano ${fmtInt(left)}`}`);
+  if (full) {
+    countUp(mid, Math.abs(left), 550, fmtMid);
+    countUp(eatenB, e, 1050);
+    countUp(targetB, target, 1150);
+  }
+  return wrap;
+}
+
+// Category tiles in a horizontal strip. options: [{ value, label, icon }]
+export function tiles(options, value, onChange, { label } = {}) {
+  const el = h('div', { class: 'tiles', role: 'group', 'aria-label': label });
+  const buttons = options.map((o) => {
+    const b = h('button', { type: 'button', class: 'tile', 'aria-pressed': String(o.value === value) }, o.icon ? icon(o.icon) : null, o.label);
+    b.addEventListener('click', () => {
+      for (const x of buttons) x.setAttribute('aria-pressed', String(x === b));
+      onChange(o.value);
+    });
+    return b;
+  });
+  el.append(...buttons);
+  return el;
+}
+
+export const GOAL_TILES = [
+  { value: 'lose', icon: 'down', label: ['Perdere', 'peso'] },
+  { value: 'maintain', icon: 'equal', label: ['Mantenere', 'il peso'] },
+  { value: 'gain', icon: 'trend', label: ['Prendere', 'peso'] },
+];
+
+// The three goal tiles: lose, maintain, gain.
+export function goalTiles(value, onChange) {
+  const el = h('div', { class: 'gtiles stag', role: 'radiogroup', 'aria-label': 'Obiettivo' });
+  const buttons = GOAL_TILES.map((o) => {
+    const b = h('button', { type: 'button', class: 'gtile', role: 'radio', 'aria-checked': String(o.value === value), 'aria-pressed': String(o.value === value), 'data-goal': o.value },
+      h('span', { class: 'gi' }, icon(o.icon)), o.label[0], h('br'), o.label[1]);
+    b.addEventListener('click', () => {
+      for (const x of buttons) { x.setAttribute('aria-pressed', String(x === b)); x.setAttribute('aria-checked', String(x === b)); }
+      onChange(o.value);
+    });
+    return b;
+  });
+  el.append(...buttons);
+  return el;
+}
+
+// A small line chart. series: [{ points: [{x, y}], color }]; refLines: [{ y, color, label }];
+// xLabels: [{ x, label }]. x and y are plain numbers (e.g. days and kg).
+export function lineChart({ series = [], refLines = [], xLabels = [], height = 150, yFmt = fmtInt, label }) {
+  const W = 320;
+  const H = height;
+  const pad = { l: 30, r: 10, t: 10, b: xLabels.length ? 20 : 8 };
+  const pts = series.flatMap((s) => s.points);
+  const svg = svgEl('svg', { class: 'chart', viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': label || '' });
+  if (!pts.length) return svg;
+  const ys = [...pts.map((p) => p.y), ...refLines.map((r) => r.y)];
+  let y0 = Math.min(...ys);
+  let y1 = Math.max(...ys);
+  if (y1 - y0 < 1e-9) { y0 -= 1; y1 += 1; }
+  const span = y1 - y0;
+  y0 -= span * 0.12;
+  y1 += span * 0.12;
+  const xs = pts.map((p) => p.x);
+  let x0 = Math.min(...xs);
+  let x1 = Math.max(...xs);
+  if (x1 === x0) { x0 -= 1; x1 += 1; }
+  const X = (x) => pad.l + ((x - x0) / (x1 - x0)) * (W - pad.l - pad.r);
+  const Y = (y) => pad.t + (1 - (y - y0) / (y1 - y0)) * (H - pad.t - pad.b);
+  for (let i = 0; i <= 2; i++) {
+    const v = y0 + ((y1 - y0) * i) / 2;
+    svg.append(svgEl('line', { class: 'grid', x1: pad.l, x2: W - pad.r, y1: Y(v), y2: Y(v) }));
+    const t = svgEl('text', { x: pad.l - 6, y: Y(v) + 3, 'text-anchor': 'end' });
+    t.textContent = yFmt(v);
+    svg.append(t);
+  }
+  for (const r of refLines) {
+    svg.append(svgEl('line', { class: 'ref', x1: pad.l, x2: W - pad.r, y1: Y(r.y), y2: Y(r.y), stroke: r.color }));
+    if (r.label) {
+      const t = svgEl('text', { x: W - pad.r, y: Y(r.y) - 4, 'text-anchor': 'end', fill: r.color });
+      t.textContent = r.label;
+      svg.append(t);
+    }
+  }
+  for (const xl of xLabels) {
+    const t = svgEl('text', { x: X(xl.x), y: H - 4, 'text-anchor': 'middle' });
+    t.textContent = xl.label;
+    svg.append(t);
+  }
+  for (const s of series) {
+    const p = [...s.points].sort((a, b) => a.x - b.x);
+    if (!p.length) continue;
+    let len = 0;
+    for (let i = 1; i < p.length; i++) len += Math.hypot(X(p[i].x) - X(p[i - 1].x), Y(p[i].y) - Y(p[i - 1].y));
+    if (p.length > 1) {
+      const line = svgEl('polyline', { class: 'ln', points: p.map((q) => `${X(q.x).toFixed(1)},${Y(q.y).toFixed(1)}`).join(' '), stroke: s.color });
+      line.style.setProperty('--len', Math.ceil(len + 2));
+      svg.append(line);
+    }
+    const last = p[p.length - 1];
+    svg.append(svgEl('circle', { class: 'pt', cx: X(last.x), cy: Y(last.y), r: 4.5, fill: s.color }));
+  }
+  return svg;
 }

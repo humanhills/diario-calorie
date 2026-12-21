@@ -1,5 +1,5 @@
 // Service worker: the app works offline. Bump VERSION at every release so phones get the new files.
-const VERSION = 'dc-v1';
+const VERSION = 'dc-v2';
 // Tesseract (OCR) is big: not precached, kept in its own cache from the first use, across app versions.
 const OCR_CACHE = 'dc-ocr';
 const OCR_PATH = 'vendor/tesseract/';
@@ -8,6 +8,11 @@ const FILES = [
   'index.html',
   'manifest.webmanifest',
   'styles/app.css',
+  'fonts/plus-jakarta-sans-400.woff2',
+  'fonts/plus-jakarta-sans-500.woff2',
+  'fonts/plus-jakarta-sans-600.woff2',
+  'fonts/plus-jakarta-sans-700.woff2',
+  'fonts/plus-jakarta-sans-800.woff2',
   'icons/apple-touch-icon.png',
   'icons/icon-192.png',
   'icons/icon-512.png',
@@ -28,6 +33,7 @@ const FILES = [
   'src/ui/app.js',
   'src/ui/components.js',
   'src/ui/foods.js',
+  'src/ui/health.js',
   'src/ui/history.js',
   'src/ui/plan.js',
   'src/ui/profile.js',

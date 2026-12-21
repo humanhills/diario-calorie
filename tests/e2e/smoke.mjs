@@ -76,6 +76,18 @@ try {
   await shot('01-fabbisogno');
   await page.click('button:has-text("Inizia il diario")');
   await page.waitForSelector('.total');
+  // v2 shell: font, nav with 4 tabs and the centre add button, light theme only
+  const shell = await page.evaluate(() => ({
+    font: getComputedStyle(document.body).fontFamily,
+    tabs: document.querySelectorAll('#tabbar .tab').length,
+    fab: !!document.querySelector('#tabbar #add-fab'),
+    dark: [...document.styleSheets].some((sh) => { try { return [...sh.cssRules].some((r) => /prefers-color-scheme:\s*dark/.test(r.cssText)); } catch { return false; } }),
+    fontReady: document.fonts.check('700 16px "Plus Jakarta Sans"'),
+  }));
+  check('body font is Plus Jakarta Sans', /^"?Plus Jakarta Sans/.test(shell.font), shell.font);
+  check('Plus Jakarta Sans is loaded', shell.fontReady);
+  check('nav has 4 tabs and the add button', shell.tabs === 4 && shell.fab, `${shell.tabs} tabs, fab ${shell.fab}`);
+  check('no dark colour scheme rules', !shell.dark);
 
   // 2. Add a food by search
   await page.click('.fab');

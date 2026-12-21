@@ -4,12 +4,15 @@ import { h, icon } from './components.js';
 
 export const store = createStore();
 
-const TABS = ['oggi', 'piano', 'alimenti', 'storico', 'profilo'];
+// Tabs in the nav, then the screens reached from Oggi's header (calendar and profile).
+export const TABS_NAV = ['oggi', 'piano', 'alimenti', 'salute'];
+const TABS = [...TABS_NAV, 'storico', 'profilo'];
 // Each tab's module is loaded on first use. Every module exports render(root, params).
 const VIEWS = {
   oggi: () => import('./today.js'),
   piano: () => import('./plan.js'),
   alimenti: () => import('./foods.js'),
+  salute: () => import('./health.js'),
   storico: () => import('./history.js'),
   profilo: () => import('./profile.js'),
 };
@@ -18,6 +21,16 @@ const view = document.getElementById('view');
 const tabbar = document.getElementById('tabbar');
 const sheets = document.getElementById('sheets');
 let renderToken = 0;
+let lastRoute = null;
+
+// Where the new screen comes from: further right in the nav (or deeper in a tab) slides in from the right.
+function enterClass(from, to) {
+  if (!from) return 'view-enter';
+  if (from.tab === to.tab && from.params === to.params) return null;
+  const i = TABS.indexOf(to.tab) - TABS.indexOf(from.tab);
+  if (i) return i > 0 ? 'view-enter-right' : 'view-enter-left';
+  return (to.params || '').length >= (from.params || '').length ? 'view-enter-right' : 'view-enter-left';
+}
 
 export function navigate(tab, params) {
   const hash = `#/${tab}${params ? `/${params}` : ''}`;
@@ -64,6 +77,14 @@ async function render({ keepSheets = false } = {}) {
   }
   if (token !== renderToken) return;
   view.replaceChildren();
+  const route = { tab, params };
+  const enter = keepSheets ? null : enterClass(lastRoute, route);
+  lastRoute = route;
+  view.classList.remove('view-enter', 'view-enter-right', 'view-enter-left');
+  if (enter) {
+    void view.offsetWidth;
+    view.classList.add(enter);
+  }
   if (!mod) {
     view.append(h('p', { class: 'lede', style: { padding: '40px 4px' } }, 'Questa sezione non si è caricata. Controlla la connessione e riapri l\u2019app.'));
     return;
@@ -151,6 +172,12 @@ export function confirmSheet({ title, text, yes, no = 'Annulla', danger = false 
 }
 
 window.addEventListener('hashchange', () => render());
+// The big add button in the middle of the nav: choose how to add a food.
+document.getElementById('add-fab').addEventListener('click', async () => {
+  const { dayKey } = await import('../lib/format.js');
+  const { openAddChoice } = await import('./add.js');
+  openAddChoice({ day: dayKey() });
+});
 // Ask the browser to keep the data even when space is low (best effort).
 navigator.storage?.persist?.().catch(() => {});
 render();
