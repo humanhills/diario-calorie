@@ -31,12 +31,59 @@ const LIMITS = {
   topping: [5, 20, 5],
 };
 
+export const DIETS = [
+  { id: 'vegano', label: 'Vegani' },
+  { id: 'vegetariano', label: 'Vegetariani' },
+];
+
+// Salt in g per 100 g (sodium x 2.5), CREA-style means. Foods not listed: 0.01.
+const SALT = {
+  'fette-biscottate': 1.3, 'fette-biscottate-integrali': 1.2, 'fiocchi-avena': 0.02, 'corn-flakes': 1.6, muesli: 0.2,
+  'biscotti-secchi': 0.6, 'biscotti-frollini': 0.5, 'gallette-riso': 0.5, cornetto: 0.9, 'fetta-torta': 0.5,
+  'pasta-uovo': 0.05, farro: 0.05, 'orzo-perlato': 0.03, couscous: 0.03, 'pane-comune': 1.2, 'pane-integrale': 1.1,
+  crackers: 2.0, grissini: 1.8, piadina: 1.6, gnocchi: 0.6,
+  'petto-pollo': 0.15, 'coscia-pollo': 0.2, tacchino: 0.15, 'manzo-magro': 0.15, 'macinato-manzo': 0.18, 'lonza-maiale': 0.15,
+  vitello: 0.2, coniglio: 0.16, 'prosciutto-crudo': 5.5, 'prosciutto-cotto': 2.0, bresaola: 4.0, salame: 4.0, mortadella: 2.3,
+  wurstel: 2.3, speck: 4.3,
+  merluzzo: 0.2, salmone: 0.12, 'salmone-affumicato': 3.0, 'tonno-naturale': 0.8, 'tonno-olio': 0.8, 'tonno-fresco': 0.1,
+  orata: 0.2, branzino: 0.2, gamberi: 0.4, sgombro: 0.2, calamari: 0.4, polpo: 0.6, sardine: 0.3, 'bastoncini-pesce': 0.8,
+  uovo: 0.35, albume: 0.4, 'latte-ps': 0.12, 'latte-intero': 0.12, 'latte-scremato': 0.13, 'bevanda-soia': 0.1, 'bevanda-avena': 0.1,
+  'yogurt-greco-0': 0.1, 'yogurt-greco-intero': 0.1, 'yogurt-bianco': 0.12, 'yogurt-magro': 0.13, 'yogurt-frutta': 0.12, skyr: 0.1,
+  'fiocchi-latte': 0.9, ricotta: 0.2, mozzarella: 0.5, 'mozzarella-light': 0.5, parmigiano: 1.6, 'grana-padano': 1.5,
+  stracchino: 1.0, emmental: 0.7, feta: 2.7, scamorza: 1.3, philadelphia: 0.8,
+  'ceci-secchi': 0.06, 'lenticchie-secche': 0.02, 'fagioli-secchi': 0.05, 'ceci-lessati': 0.6, 'fagioli-lessati': 0.6,
+  'lenticchie-lessate': 0.5, 'fave-secche': 0.03, tofu: 0.02, hummus: 1.0, edamame: 0.02,
+  lattuga: 0.02, rucola: 0.07, broccoli: 0.03, spinaci: 0.2, carote: 0.1, finocchi: 0.1, cavolfiore: 0.04, carciofi: 0.2,
+  bietole: 0.5, 'cavolo-nero': 0.1, minestrone: 0.6, mais: 0.6, uvetta: 0.03,
+  'burro-arachidi': 0.9, 'semi-chia': 0.04, 'olio-evo': 0, 'olio-semi': 0, burro: 0.03, 'passata-pomodoro': 0.4, pesto: 2.5,
+  maionese: 1.4, ketchup: 2.3, ragu: 1.2,
+  zucchero: 0, miele: 0.02, marmellata: 0.05, 'cioccolato-fondente': 0.05, 'cioccolato-latte': 0.25, 'crema-nocciole': 0.1,
+  gelato: 0.2, tiramisu: 0.2, crostata: 0.3, caffe: 0, cappuccino: 0.1, te: 0, spremuta: 0, bibita: 0.02,
+  'pizza-margherita': 1.5, lasagne: 1.0, 'patatine-fritte': 0.6, 'patatine-busta': 1.3, toast: 1.5, sushi: 1.0,
+  'hamburger-panino': 1.2, focaccia: 2.0, barretta: 0.3, 'barretta-proteica': 0.7,
+};
+
+// Diet by group, with exceptions below: meat and fish none, dairy and eggs vegetarian, the rest vegan.
+const DIET_BY_GROUP = { carne: null, pesce: null, 'uova-latticini': 'vegetariano' };
+const DIET = {
+  'bevanda-soia': 'vegano', 'bevanda-avena': 'vegano',
+  'biscotti-secchi': 'vegetariano', 'biscotti-frollini': 'vegetariano', cornetto: 'vegetariano', 'fetta-torta': 'vegetariano',
+  'pasta-uovo': 'vegetariano', gnocchi: 'vegetariano', piadina: null,
+  burro: 'vegetariano', pesto: 'vegetariano', maionese: 'vegetariano', ragu: null,
+  miele: 'vegetariano', 'cioccolato-latte': 'vegetariano', 'crema-nocciole': 'vegetariano', gelato: 'vegetariano',
+  tiramisu: 'vegetariano', crostata: 'vegetariano', cappuccino: 'vegetariano',
+  'pizza-margherita': 'vegetariano', lasagne: null, toast: null, sushi: null, 'hamburger-panino': null,
+  barretta: 'vegetariano', 'barretta-proteica': 'vegetariano',
+};
+
 // f(id, name, group, roles, kcal, carbs, protein, fat, opts)
-// opts: p: [portion label, grams], lim: [min, max, step], s: synonyms, alcohol
+// opts: p: [portion label, grams], lim: [min, max, step], s: synonyms, alcohol, salt, diet
 function f(id, name, group, roles, kcal, carbs, protein, fat, opts = {}) {
   const lim = opts.lim || (roles.length ? LIMITS[roles[0]] : null);
+  const salt = opts.salt ?? SALT[id] ?? 0.01;
+  const diet = opts.diet !== undefined ? opts.diet : (id in DIET ? DIET[id] : (group in DIET_BY_GROUP ? DIET_BY_GROUP[group] : 'vegano'));
   return {
-    id, name, group, roles, kcal, carbs, protein, fat,
+    id, name, group, roles, kcal, carbs, protein, fat, salt, diet,
     portion: opts.p ? { label: opts.p[0], grams: opts.p[1] } : null,
     min: lim ? lim[0] : null,
     max: lim ? lim[1] : null,
@@ -126,6 +173,10 @@ export const BASE_FOODS = [
   f('latte-intero', 'Latte intero', 'uova-latticini', [L], 64, 4.9, 3.3, 3.6, { p: ['1 bicchiere', 200], lim: [100, 300, 50] }),
   f('latte-scremato', 'Latte scremato', 'uova-latticini', [L], 36, 5, 3.6, 0.2, { p: ['1 bicchiere', 200], lim: [100, 300, 50] }),
   f('bevanda-soia', 'Bevanda di soia', 'uova-latticini', [L], 32, 0.8, 2.9, 1.9, { p: ['1 bicchiere', 200], lim: [100, 300, 50], s: ['latte di soia', 'soia'] }),
+  f('bevanda-riso', 'Bevanda di riso', 'uova-latticini', [], 47, 9.4, 0.3, 1, { p: ['1 bicchiere', 200], salt: 0.09, diet: 'vegano', s: ['latte di riso'] }),
+  f('bevanda-mandorla', 'Bevanda di mandorla', 'uova-latticini', [], 24, 2.4, 0.5, 1.1, { p: ['1 bicchiere', 200], salt: 0.13, diet: 'vegano', s: ['latte di mandorla'] }),
+  f('yogurt-soia', 'Yogurt di soia', 'uova-latticini', [L], 55, 2.5, 4, 2.3, { p: ['1 vasetto', 125], salt: 0.1, diet: 'vegano', s: ['yogurt vegetale', 'yogurt di soia bianco'] }),
+  f('formaggio-vegetale', 'Formaggio vegetale', 'uova-latticini', [], 280, 22, 1, 21, { p: ['porzione', 30], salt: 2.0, diet: 'vegano', s: ['formaggio vegano'] }),
   f('bevanda-avena', "Bevanda d'avena", 'uova-latticini', [], 42, 6.8, 0.6, 1.2, { p: ['1 bicchiere', 200], s: ["latte d'avena"] }),
   f('yogurt-greco-0', 'Yogurt greco 0%', 'uova-latticini', [L], 54, 3, 10, 0, { p: ['1 vasetto', 170], s: ['yogurt greco', 'greco'] }),
   f('yogurt-greco-intero', 'Yogurt greco intero', 'uova-latticini', [L], 115, 4, 6.4, 8.3, { p: ['1 vasetto', 150] }),
@@ -156,6 +207,17 @@ export const BASE_FOODS = [
   f('fave-secche', 'Fave secche', 'legumi', [P], 341, 55.3, 27.2, 3, { p: ['porzione', 70], lim: [40, 120, 10], s: ['fave'] }),
   f('tofu', 'Tofu', 'legumi', [P], 120, 1.9, 13, 7, { p: ['porzione', 150] }),
   f('hummus', 'Hummus', 'legumi', [], 166, 14.3, 7.9, 9.6, { p: ['porzione', 50] }),
+  // Proteine vegetali
+  f('tempeh', 'Tempeh', 'legumi', [P], 192, 7.6, 20.3, 10.8, { p: ['porzione', 100], lim: [80, 200, 10], salt: 0.02, s: ['tempe'] }),
+  f('seitan', 'Seitan', 'legumi', [P], 130, 4, 25, 1.9, { p: ['porzione', 100], lim: [80, 200, 10], salt: 1.2, s: ['bistecca di seitan', 'seitan alla piastra'] }),
+  f('tofu-affumicato', 'Tofu affumicato', 'legumi', [P], 160, 2, 16, 10, { p: ['porzione', 100], lim: [80, 200, 10], salt: 1.0 }),
+  f('soia-gialla', 'Soia gialla secca', 'legumi', [P], 398, 23.3, 36.9, 18.1, { p: ['porzione', 60], lim: [40, 90, 10], salt: 0.01, s: ['fagioli di soia', 'soia secca'] }),
+  f('granulare-soia', 'Granulare di soia', 'legumi', [P], 330, 26, 50, 1.5, { p: ['porzione', 50], lim: [30, 80, 10], salt: 0.05, s: ['soia texturizzata', 'soia disidratata', 'proteine di soia', 'ragu di soia'] }),
+  f('lupini', 'Lupini', 'legumi', [P], 114, 7.2, 16.4, 2.4, { p: ['porzione', 100], lim: [80, 200, 10], salt: 0.9, s: ['lupino'] }),
+  f('mopur', 'Mopur', 'legumi', [P], 205, 14, 22, 6, { p: ['porzione', 100], lim: [80, 200, 10], salt: 0.9 }),
+  f('burger-vegetale', 'Burger vegetale', 'legumi', [P], 200, 8, 17, 11, { p: ['1 burger', 100], lim: [80, 200, 10], salt: 1.2, s: ['burger veg', 'hamburger vegetale', 'burger di soia', 'bistecca di soia'] }),
+  f('polpette-vegetali', 'Polpette vegetali', 'legumi', [P], 190, 12, 14, 9, { p: ['porzione', 120], lim: [80, 200, 10], salt: 1.1, s: ['polpette veg', 'polpette di legumi'] }),
+  f('falafel', 'Falafel', 'legumi', [P], 333, 31.8, 13.3, 17.8, { p: ['4 falafel', 100], lim: [80, 180, 10], salt: 0.75 }),
   f('edamame', 'Edamame', 'legumi', [P], 121, 8.9, 11.9, 5.2, { p: ['porzione', 150] }),
 
   // Verdura
@@ -216,10 +278,15 @@ export const BASE_FOODS = [
   f('burro-arachidi', 'Burro di arachidi', 'frutta-secca', [], 597, 17, 25, 50, { p: ['1 cucchiaio', 15], s: ['crema di arachidi'] }),
   f('uvetta', 'Uvetta', 'frutta-secca', [], 283, 72, 1.9, 0.6, { p: ['1 cucchiaio', 15], s: ['uva passa'] }),
   f('semi-chia', 'Semi di chia', 'frutta-secca', [], 459, 8, 16.5, 30.7, { p: ['1 cucchiaio', 10], s: ['chia'] }),
+  f('semi-lino', 'Semi di lino', 'frutta-secca', [], 513, 1.6, 18.3, 42.2, { p: ['1 cucchiaio', 10], salt: 0.08, s: ['lino'] }),
+  f('semi-zucca', 'Semi di zucca', 'frutta-secca', [FS], 574, 5, 30, 49, { p: ['1 cucchiaio', 10], salt: 0.02, s: ['semi di zucca'] }),
+  f('tahina', 'Tahina', 'frutta-secca', [], 595, 21, 17, 54, { p: ['1 cucchiaio', 15], salt: 0.29, s: ['tahin', 'crema di sesamo'] }),
 
   // Condimenti e salse
   f('olio-evo', "Olio extravergine d'oliva", 'condimenti', [CO], 899, 0, 0, 99.9, { p: ['1 cucchiaio', 10], s: ['olio', "olio d'oliva", 'olio evo', 'olio extravergine'] }),
   f('olio-semi', 'Olio di semi', 'condimenti', [CO], 899, 0, 0, 99.9, { p: ['1 cucchiaio', 10], s: ['olio di girasole', 'olio di arachidi'] }),
+  f('panna-soia', 'Panna di soia', 'condimenti', [], 180, 4, 3, 17, { p: ['porzione', 30], salt: 0.08, s: ['panna vegetale'] }),
+  f('lievito-alimentare', 'Lievito alimentare in scaglie', 'condimenti', [], 325, 15, 47, 5, { p: ['1 cucchiaio', 5], salt: 0.1, s: ['lievito in scaglie', 'scaglie di lievito'] }),
   f('burro', 'Burro', 'condimenti', [CO], 758, 1.1, 0.8, 83.4, { p: ['1 noce', 10] }),
   f('passata-pomodoro', 'Passata di pomodoro', 'condimenti', [], 36, 6, 1.3, 0.2, { p: ['porzione', 100], s: ['pomodoro', 'sugo di pomodoro', 'salsa di pomodoro', 'passata', 'sugo'] }),
   f('pesto', 'Pesto alla genovese', 'condimenti', [], 527, 4, 5.5, 54, { p: ['1 cucchiaio', 15], s: ['pesto'] }),

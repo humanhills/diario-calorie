@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { BASE_FOODS, GROUPS } from '../src/data/foods.js';
+import { BASE_FOODS, GROUPS, DIETS } from '../src/data/foods.js';
 
 test('about 150 foods with unique ids', () => {
   assert.ok(BASE_FOODS.length >= 140, String(BASE_FOODS.length));
@@ -33,4 +33,41 @@ test('foods used in the design exist', () => {
 });
 test('group "altro" exists for web foods', () => {
   assert.ok(GROUPS.find((g) => g.id === 'altro'));
+});
+
+test('every base food has salt and a diet value', () => {
+  for (const f of BASE_FOODS) {
+    assert.ok(typeof f.salt === 'number' && f.salt >= 0 && f.salt <= 100, f.id);
+    assert.ok(['vegano', 'vegetariano', null].includes(f.diet), f.id);
+  }
+  assert.deepEqual(DIETS.map((d) => d.id), ['vegano', 'vegetariano']);
+});
+test('meat and fish are not vegetarian', () => {
+  for (const f of BASE_FOODS.filter((x) => x.group === 'carne' || x.group === 'pesce')) assert.equal(f.diet, null, f.id);
+  const by = Object.fromEntries(BASE_FOODS.map((f) => [f.id, f]));
+  for (const id of ['lasagne', 'ragu', 'toast', 'hamburger-panino', 'sushi']) assert.equal(by[id].diet, null, id);
+});
+test('dairy and eggs are vegetarian, legumes and vegetables vegan', () => {
+  const by = Object.fromEntries(BASE_FOODS.map((f) => [f.id, f]));
+  assert.equal(by['yogurt-greco-0'].diet, 'vegetariano');
+  assert.equal(by.uovo.diet, 'vegetariano');
+  assert.equal(by.tofu.diet, 'vegano');
+  assert.equal(by['bevanda-soia'].diet, 'vegano');
+  for (const f of BASE_FOODS.filter((x) => x.group === 'verdura' || x.group === 'frutta' || x.group === 'legumi')) assert.equal(f.diet, 'vegano', f.id);
+});
+test('new plant-protein foods exist with the proteine role', () => {
+  const ids = ['tempeh', 'seitan', 'tofu-affumicato', 'soia-gialla', 'granulare-soia', 'lupini', 'mopur', 'burger-vegetale', 'polpette-vegetali', 'falafel'];
+  for (const id of ids) {
+    const f = BASE_FOODS.find((x) => x.id === id);
+    assert.ok(f, id); assert.ok(f.roles.includes('proteine'), id); assert.equal(f.diet, 'vegano', id);
+  }
+  for (const id of ['yogurt-soia', 'lievito-alimentare', 'tahina', 'semi-chia', 'semi-lino', 'semi-zucca', 'bevanda-riso', 'bevanda-mandorla', 'panna-soia', 'formaggio-vegetale'])
+    assert.ok(BASE_FOODS.find((x) => x.id === id), id);
+});
+test('salty foods carry realistic salt', () => {
+  const by = Object.fromEntries(BASE_FOODS.map((f) => [f.id, f]));
+  assert.ok(by['prosciutto-crudo'].salt > 4);
+  assert.ok(by['pane-comune'].salt > 0.8);
+  assert.ok(by.parmigiano.salt > 1);
+  assert.ok(by.mela.salt < 0.05);
 });
