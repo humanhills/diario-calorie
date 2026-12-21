@@ -15,7 +15,10 @@ const VIEWS = {
   salute: () => import('./health.js'),
   storico: () => import('./history.js'),
   profilo: () => import('./profile.js'),
+  progressi: () => import('./progress.js'),
 };
+// Sub-pages with their own module.
+const viewFor = (tab, params) => (tab === 'profilo' && params === 'progressi' ? 'progressi' : tab);
 
 const view = document.getElementById('view');
 const tabbar = document.getElementById('tabbar');
@@ -70,7 +73,7 @@ async function render({ keepSheets = false } = {}) {
   }
   let mod;
   try {
-    mod = await VIEWS[tab]();
+    mod = await VIEWS[viewFor(tab, params)]();
   } catch (err) {
     console.error(err);
     mod = null;

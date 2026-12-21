@@ -37,6 +37,7 @@ const FILES = [
   'src/ui/history.js',
   'src/ui/plan.js',
   'src/ui/profile.js',
+  'src/ui/progress.js',
   'src/ui/scan.js',
   'src/ui/today.js',
   'src/ui/voice.js',

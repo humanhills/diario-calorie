@@ -53,6 +53,16 @@ export function fmtDayShort(key) {
   const d = keyToDate(key);
   return `${WD[d.getDay()]} ${d.getDate()} ${MO[d.getMonth()]}`;
 }
+// "21 dic 2026"
+export function fmtDateShort(key) {
+  const d = keyToDate(key);
+  return `${d.getDate()} ${MO[d.getMonth()]} ${d.getFullYear()}`;
+}
+// "21 dic"
+export function fmtDayMonth(key) {
+  const d = keyToDate(key);
+  return `${d.getDate()} ${MO[d.getMonth()]}`;
+}
 export function fmtDateFull(key) {
   return fullFmt.format(keyToDate(key));
 }

@@ -258,6 +258,33 @@ try {
   check('history shows the 7-day average', !!(await page.$('.avg')));
   await shot('05-storico');
 
+  // 5b. Progressi: a new weight updates the profile; a photo is kept in IndexedDB
+  await page.goto(`${BASE}#/profilo`);
+  await page.click('#open-progress');
+  await page.waitForSelector('#new-weight');
+  await page.click('#new-weight');
+  await page.fill('#w-kg', '83');
+  await page.click('.sheet-foot .btn');
+  await page.waitForTimeout(250);
+  const toastText = await page.textContent('#toast');
+  check('new weight 83 kg updates the profile', (await state()).profile.weight === 83, `${(await state()).profile.weight}`);
+  check('toast "Fabbisogno aggiornato"', toastText.includes('Fabbisogno aggiornato'), toastText);
+  await shot('11-progressi-peso');
+  await page.click('.seg button:has-text("Foto")');
+  const png = await page.evaluate(() => { const c = document.createElement('canvas'); c.width = 60; c.height = 80; const x = c.getContext('2d'); x.fillStyle = '#2E9E4F'; x.fillRect(0, 0, 60, 80); return c.toDataURL('image/png').split(',')[1]; });
+  await page.setInputFiles('#photo-input', { name: 'foto.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') });
+  await page.waitForSelector('.sheet #ph-date');
+  await page.click('.sheet-foot .btn');
+  await page.waitForSelector('.photos .ph');
+  const todayShort = await page.evaluate(async () => { const f = await import('./src/lib/format.js'); return f.fmtDateShort(f.dayKey()); });
+  const grid = await page.$$eval('.photos .ph', (els) => els.map((e) => e.textContent));
+  check(`photo grid: 1 photo dated ${todayShort}`, grid.length === 1 && grid[0].includes(todayShort), grid.join('|'));
+  await shot('12-progressi-foto');
+  await page.reload();
+  await page.click('.seg button:has-text("Foto")');
+  await page.waitForSelector('.photos .ph img', { timeout: 8000 }).catch(() => {});
+  check('photo still there after reload', (await page.$$('.photos .ph img')).length === 1);
+
   // 6. Offline: reload without network, the diary is still there
   await page.goto(`${BASE}#/oggi`);
   await page.evaluate(() => navigator.serviceWorker.ready);

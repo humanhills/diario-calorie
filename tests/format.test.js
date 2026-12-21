@@ -1,7 +1,7 @@
 process.env.TZ = 'Europe/Rome';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-const { parseNumber, fmtInt, fmtDec, dayKey, addDays, fmtDayLong, fmtDayShort, mealForHour } = await import('../src/lib/format.js');
+const { parseNumber, fmtInt, fmtDec, dayKey, addDays, fmtDayLong, fmtDayShort, fmtDateShort, mealForHour } = await import('../src/lib/format.js');
 
 test('parseNumber reads Italian decimals', () => {
   assert.equal(parseNumber('84,3'), 84.3);
@@ -33,4 +33,9 @@ test('mealForHour boundaries', () => {
   assert.equal(mealForHour(11), 'pranzo');
   assert.equal(mealForHour(15), 'spuntini');
   assert.equal(mealForHour(18), 'cena');
+});
+
+test('fmtDateShort: day, short month and year', () => {
+  assert.equal(fmtDateShort('2026-12-21'), '21 dic 2026');
+  assert.equal(fmtDateShort('2027-02-05'), '5 feb 2027');
 });
