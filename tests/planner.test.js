@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildWeek, checkLikes, dayTotals, proposeVariations, applyVariations, swapItem, resolveWeek, MEAL_SHARE } from '../src/lib/planner.js';
+import { buildWeek, checkLikes, dayTotals, proposeVariations, applyVariations, swapItem, resolveWeek, MEAL_SHARE, mealVariants, applyMealVariant, PROBLEM_LIMITS } from '../src/lib/planner.js';
+import { dayLimits } from '../src/lib/needs.js';
 import { BASE_FOODS } from '../src/data/foods.js';
 
 function rng(seed) {
@@ -134,4 +135,86 @@ test('resolveWeek re-solves the days from a date with new targets, earlier days 
   assert.deepEqual(w.days.slice(0, 3), week.days.slice(0, 3));
   assertWithinLimits({ days: w.days.slice(3) }, newTargets, 'resolved');
   assert.notEqual(w, week);
+});
+
+// ---------- v2: fat, carbs and salt caps; meal variants ----------
+const withCaps = (target, protein) => ({ target, protein, ...dayLimits({ target, protein }) });
+function capViolations(week, t) {
+  const bad = [];
+  for (const d of week.days) {
+    const x = dayTotals(d, byId);
+    if (x.kcal > t.target || x.kcal < 0.95 * t.target) bad.push(`${d.date} kcal ${x.kcal}`);
+    if (x.protein < t.protein) bad.push(`${d.date} protein ${x.protein}`);
+    if (x.carbs > t.carbsMax) bad.push(`${d.date} carbs ${x.carbs}/${t.carbsMax}`);
+    if (x.fat > t.fatMax) bad.push(`${d.date} fat ${x.fat}/${t.fatMax}`);
+    if (x.salt > t.saltMax) bad.push(`${d.date} salt ${x.salt}`);
+  }
+  return bad;
+}
+test('dayTotals includes salt', () => {
+  const { week } = buildWeek(withCaps(1849, 120), liked, '2026-12-22', rng(1));
+  assert.equal(typeof dayTotals(week.days[0], byId).salt, 'number');
+});
+test('weeks respect fat, carbs and salt caps on the design likes', () => {
+  for (const [T, P] of [[1500, 98], [1849, 120], [2190, 117], [2600, 135], [3000, 150]]) {
+    const t = withCaps(T, P);
+    for (let seed = 1; seed <= 15; seed++) {
+      const { week, problems } = buildWeek(t, liked, '2026-12-22', rng(seed));
+      assert.deepEqual(capViolations(week, t), [], `T ${T} seed ${seed}`);
+      assert.deepEqual(problems, [], `T ${T} seed ${seed}`);
+    }
+  }
+});
+test('salty favourites are swapped for less salty liked foods', () => {
+  const ids = ['prosciutto-crudo', 'bresaola', 'tonno-naturale', 'petto-pollo', 'merluzzo', 'uovo', 'yogurt-greco-0', 'parmigiano', 'pasta-semola', 'pane-comune', 'riso',
+    'fette-biscottate', 'fiocchi-avena', 'zucchine', 'lattuga', 'pomodorini', 'mela', 'banana', 'olio-evo', 'mandorle'];
+  const L = ids.map((id) => byId.get(id));
+  const t = withCaps(1849, 120);
+  for (let seed = 1; seed <= 10; seed++) {
+    const { week } = buildWeek(t, L, '2026-12-22', rng(seed));
+    assert.deepEqual(capViolations(week, t), [], `seed ${seed}`);
+  }
+});
+test('caps that cannot be met are reported and the week is still complete', () => {
+  const ids = ['prosciutto-crudo', 'bresaola', 'salame', 'parmigiano', 'pane-comune', 'crackers', 'fette-biscottate', 'zucchine', 'lattuga', 'spinaci', 'mela', 'banana', 'olio-evo'];
+  const L = ids.map((id) => byId.get(id));
+  const { week, problems } = buildWeek(withCaps(1849, 120), L, '2026-12-22', rng(1));
+  assert.equal(week.days.length, 7);
+  assert.ok(problems.includes(PROBLEM_LIMITS), JSON.stringify(problems));
+});
+test('targets without caps behave as before', () => {
+  const { week, problems } = buildWeek(targets, liked, '2026-12-22', rng(2));
+  assertWithinLimits(week, targets, 'no caps');
+  assert.deepEqual(problems, []);
+});
+test('mealVariants returns 3 distinct variants that keep the day within all rules', () => {
+  const t = withCaps(1849, 120);
+  for (const meal of ['pranzo', 'cena', 'colazione']) {
+    const { week } = buildWeek(t, liked, '2026-12-22', rng(3));
+    const day = week.days[2];
+    const others = (d) => JSON.stringify(Object.fromEntries(Object.entries(d.meals).filter(([m]) => m !== meal)));
+    const before = others(day);
+    const vs = mealVariants(week, day.date, meal, liked, t, rng(5));
+    assert.equal(vs.length, 3, meal);
+    const sig = (list) => list.map((i) => i.foodId).sort().join();
+    assert.equal(new Set([sig(day.meals[meal]), ...vs.map((v) => sig(v.items))]).size, 4, meal);
+    for (const v of vs) {
+      assert.ok(v.kcal > 0 && v.protein > 0 && v.dayKcal > 0 && v.dayPct >= 95 && v.dayPct <= 100, JSON.stringify(v));
+      const w = applyMealVariant(week, day.date, meal, v.items);
+      const d = w.days[2];
+      const x = dayTotals(d, byId);
+      assert.ok(x.kcal <= t.target && x.kcal >= 0.95 * t.target, `${meal} kcal ${x.kcal}`);
+      assert.ok(x.protein >= t.protein, `${meal} protein ${x.protein}`);
+      assert.ok(x.fat <= t.fatMax && x.carbs <= t.carbsMax && x.salt <= t.saltMax, `${meal} ${JSON.stringify(x)}`);
+      assert.equal(others(d), before, meal);
+      assert.equal(week.days[2].meals[meal], day.meals[meal]);
+    }
+  }
+});
+test('mealVariants with too few foods returns fewer variants and stops', () => {
+  const t = withCaps(1849, 120);
+  const few = ['petto-pollo', 'pasta-semola', 'zucchine', 'mela', 'olio-evo', 'yogurt-greco-0', 'fiocchi-avena'].map((id) => byId.get(id));
+  const { week } = buildWeek(t, few, '2026-12-22', rng(1));
+  const vs = mealVariants(week, week.days[0].date, 'pranzo', few, t, rng(2));
+  assert.ok(vs.length < 3, String(vs.length));
 });

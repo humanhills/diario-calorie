@@ -13,6 +13,11 @@ const VARIABLE_ROLES = ['proteine', 'carbo', 'carbo-colazione', 'frutta', 'frutt
 
 export const PROBLEM_PROTEIN = 'Con i cibi scelti non riesco a raggiungere le proteine: aggiungi carne, pesce, uova o legumi.';
 export const PROBLEM_KCAL = 'Con i cibi scelti non riesco a restare nelle calorie di alcuni giorni: aggiungi altri cibi.';
+export const PROBLEM_LIMITS = 'Con i cibi scelti alcuni giorni superano grassi, carboidrati o sale: aggiungi altri cibi.';
+
+// Caps on fat, carbs and salt; older callers pass no caps.
+const capsOf = (t) => ({ carbsMax: t.carbsMax ?? Infinity, fatMax: t.fatMax ?? Infinity, saltMax: t.saltMax ?? Infinity });
+const withinCaps = (x, c) => x.carbs <= c.carbsMax && x.fat <= c.fatMax && x.salt <= c.saltMax;
 
 const has = (f, role) => f.roles?.includes(role);
 const isProteinSource = (f) => has(f, 'proteine') || (has(f, 'latticino') && f.protein >= 8);
@@ -48,8 +53,8 @@ function mealTargets(targets, meal) {
 }
 
 // Solve grams of one meal in place.
-function solveMeal(items, meal, targets, foodsById) {
-  const { kcal: K0, protein: P0 } = mealTargets(targets, meal);
+function solveMeal(items, meal, targets, foodsById, budget = mealTargets(targets, meal)) {
+  const { kcal: K0, protein: P0 } = budget;
   let c = null;
   let p = null;
   for (const it of items) {
@@ -103,12 +108,23 @@ function nudge(it, dir, foodsById) {
 const allItems = (day) => MEALS.flatMap((m) => (day.meals[m] || []).map((it) => ({ it, meal: m })));
 const kcalOf = (it, foodsById) => valuesFor(foodsById.get(it.foodId), it.grams).kcal;
 
-function correctDay(day, targets, foodsById) {
+function correctDay(day, targets, foodsById, movable = MEALS) {
   const T = targets.target;
   const PT = targets.protein;
   const lo = 0.95 * T;
+  const C = capsOf(targets);
   const tot = () => dayTotals(day, foodsById);
-  const byRole = (roles, meals = MEALS) => allItems(day).filter(({ it, meal }) => roles.includes(it.role) && meals.includes(meal)).map((x) => x.it);
+  const byRole = (roles, meals = movable) => allItems(day).filter(({ it, meal }) => roles.includes(it.role) && meals.includes(meal) && movable.includes(meal)).map((x) => x.it);
+  // Grow one step only if the day stays within kcal and no cap is crossed or made worse.
+  const capOk = (x, b, k, max) => x[k] <= max || x[k] <= b[k];
+  const growFits = (it) => {
+    const b = tot();
+    if (!nudge(it, 1, foodsById)) return false;
+    const x = tot();
+    if (x.kcal <= T && capOk(x, b, 'carbs', C.carbsMax) && capOk(x, b, 'fat', C.fatMax) && capOk(x, b, 'salt', C.saltMax)) return true;
+    nudge(it, -1, foodsById);
+    return false;
+  };
   const stepKcal = (it) => (foodsById.get(it.foodId).kcal * foodsById.get(it.foodId).step) / 100;
   const density = (it) => { const f = foodsById.get(it.foodId); return f.protein / Math.max(f.kcal, 1); };
 
@@ -182,13 +198,88 @@ function correctDay(day, targets, foodsById) {
         ...byRole(['carbo-colazione']),
         ...byRole(['condimento', 'frutta-secca', 'frutta', 'latticino', 'proteine']),
       ].filter((it) => t.kcal + stepKcal(it) <= T);
-      if (!grow.some((it) => nudge(it, 1, foodsById))) break;
+      if (!grow.some((it) => growFits(it)) && !grow.some((it) => nudge(it, 1, foodsById))) break;
       continue;
     }
     break;
   }
+  capsPass();
   const t = tot();
-  return { kcalOk: t.kcal <= T && t.kcal >= lo, proteinOk: t.protein >= PT };
+  return { kcalOk: t.kcal <= T && t.kcal >= lo, proteinOk: t.protein >= PT, limitsOk: withinCaps(t, C) };
+
+  // Bring carbs, fat and salt under their caps: shrink what is over, then refill kcal with foods that fit.
+  function capsPass() {
+    const contrib = (it, k) => valuesFor(foodsById.get(it.foodId), it.grams)[k];
+    const refill = () => {
+      const order = () => [
+        ...byRole(['proteine', 'latticino']).sort((a, b) => density(b) - density(a)),
+        ...byRole(['frutta', 'verdura']),
+        ...byRole(['carbo', 'carbo-colazione']),
+        ...byRole(['frutta-secca', 'topping', 'condimento']),
+      ];
+      for (let g = 0; g < 60 && tot().kcal < lo; g++) if (!order().some((it) => growFits(it))) break;
+    };
+    // Shrink one item for `key`; if protein drops under the goal, win it back with protein foods,
+    // judging shrink + regrowth as one move against the totals before it.
+    const shrinkKeepingProtein = (list, key) => list.some((it) => {
+      const b = tot();
+      if (!nudge(it, -1, foodsById)) return false;
+      if (b.protein < PT || tot().protein >= PT) return true;
+      const grown = [];
+      const prots = byRole(['proteine', 'latticino']).filter((x) => x !== it).sort((a, b2) => density(b2) - density(a));
+      for (let g = 0; g < 6 && tot().protein < PT; g++) {
+        const x = prots.find((p) => {
+          if (!nudge(p, 1, foodsById)) return false;
+          const n = tot();
+          const ok = n.kcal <= T && n[key] < b[key] && ['carbs', 'fat', 'salt'].every((k) => k === key || capOk(n, b, k, C[k + 'Max']));
+          if (!ok) nudge(p, -1, foodsById);
+          return ok;
+        });
+        if (!x) break;
+        grown.push(x);
+      }
+      if (tot().protein >= PT) return true;
+      for (const x of grown) nudge(x, -1, foodsById);
+      nudge(it, 1, foodsById);
+      return false;
+    });
+    for (let i = 0; i < 120; i++) {
+      const x = tot();
+      let moved = false;
+      if (x.carbs > C.carbsMax) moved = shrinkKeepingProtein([
+        ...byRole(['carbo', 'carbo-colazione', 'frutta']).sort((a, b) => contrib(b, 'carbs') - contrib(a, 'carbs')),
+        // legumes and milk bring more carbs than protein
+        ...byRole(['proteine', 'latticino']).filter((it) => contrib(it, 'carbs') > contrib(it, 'protein')).sort((a, b) => contrib(b, 'carbs') - contrib(a, 'carbs')),
+      ], 'carbs');
+      else if (x.fat > C.fatMax) moved = shrinkKeepingProtein(byRole(['condimento', 'frutta-secca', 'topping', 'latticino', 'proteine']).sort((a, b) => contrib(b, 'fat') - contrib(a, 'fat')), 'fat');
+      else if (x.salt > C.saltMax) moved = shrinkKeepingProtein(byRole(['carbo', 'carbo-colazione', 'proteine', 'latticino', 'topping', 'condimento', 'frutta-secca']).filter((it) => contrib(it, 'salt') > 0.05).sort((a, b) => contrib(b, 'salt') - contrib(a, 'salt')), 'salt');
+      else if (x.protein < PT) {
+        moved = byRole(['proteine', 'latticino']).sort((a, b) => density(b) - density(a)).some((it) => growFits(it));
+        if (!moved) {
+          // make room (fats, fruit, then carbs) and keep it only if protein can grow into it
+          const rooms = [
+            byRole(['condimento', 'frutta-secca', 'topping']).sort((a, b) => contrib(b, 'fat') - contrib(a, 'fat')),
+            byRole(['frutta']).sort((a, b) => contrib(b, 'kcal') - contrib(a, 'kcal')),
+            byRole(['carbo', 'carbo-colazione']).sort((a, b) => contrib(b, 'kcal') - contrib(a, 'kcal')),
+          ];
+          for (const room of rooms) {
+            for (const it of room) {
+              if (!nudge(it, -1, foodsById)) continue;
+              if (byRole(['proteine', 'latticino']).sort((a, b) => density(b) - density(a)).some((p) => growFits(p))) { moved = true; break; }
+              nudge(it, 1, foodsById);
+            }
+            if (moved) break;
+          }
+        }
+      } else if (x.kcal < lo) {
+        const k0 = x.kcal;
+        refill();
+        moved = tot().kcal > k0;
+      }
+      if (!moved) break;
+      if (tot().kcal < lo) refill();
+    }
+  }
 }
 
 // ---------- choosing foods ----------
@@ -268,6 +359,7 @@ function resolve(day, targets, foodsById) {
 
 function solveDay(day, targets, foodsById) {
   let r = resolve(day, targets, foodsById);
+  r = swapForCaps(day, targets, foodsById, r);
   const liked = [...foodsById.values()];
   const dens = (f) => f.protein / Math.max(f.kcal, 1);
   const tooHeavy = () => !r.proteinOk || (!r.kcalOk && dayTotals(day, foodsById).kcal > targets.target);
@@ -307,6 +399,42 @@ function solveDay(day, targets, foodsById) {
     if (day.meals[meal].some((i) => i.foodId === item.foodId)) continue;
     day.meals[meal].push(item);
     r = correctDay(day, targets, foodsById);
+  }
+  if (!r.limitsOk) r = swapForCaps(day, targets, foodsById, r);
+  return r;
+}
+
+// Swap the food that brings the most salt (or fat) for a liked food of the same role with much less of it.
+function swapForCaps(day, targets, foodsById, r, movable = MEALS) {
+  const C = capsOf(targets);
+  const liked = [...foodsById.values()];
+  const keep = () => JSON.parse(JSON.stringify(day.meals));
+  for (let k = 0; k < 4 && !r.limitsOk; k++) {
+    const t = dayTotals(day, foodsById);
+    const key = t.salt > C.saltMax ? 'salt' : t.fat > C.fatMax ? 'fat' : null;
+    if (!key) break;
+    const used = new Set(allItems(day).map(({ it }) => it.foodId));
+    const cands = allItems(day).filter(({ it, meal }) => movable.includes(meal) && it.role !== 'condimento')
+      .map(({ it, meal }) => ({ meal, idx: day.meals[meal].indexOf(it), v: valuesFor(foodsById.get(it.foodId), it.grams)[key] }))
+      .sort((a, b) => b.v - a.v);
+    let swapped = false;
+    for (const { meal, idx } of cands) {
+      const it = day.meals[meal][idx];
+      const f = foodsById.get(it.foodId);
+      const alt = liked.filter((x) => has(x, it.role) && x.id !== f.id && (x[key] || 0) < (f[key] || 0) / 2)
+        .sort((a, b) => (used.has(a.id) - used.has(b.id)) || ((a[key] || 0) - (b[key] || 0)))[0];
+      if (!alt) continue;
+      // try the swap; undo it if the day loses the protein it had
+      const saved = keep();
+      it.foodId = alt.id;
+      for (const m of movable) solveMeal(day.meals[m], m, targets, foodsById);
+      const r2 = correctDay(day, targets, foodsById, movable);
+      if (r.proteinOk && !r2.proteinOk) { day.meals = saved; continue; }
+      r = r2;
+      swapped = true;
+      break;
+    }
+    if (!swapped) break;
   }
   return r;
 }
@@ -350,6 +478,7 @@ export function buildWeek(targets, likedFoods, startKey, rng = Math.random, prev
     const r = solveDay(day, targets, foodsById);
     if (!r.proteinOk) problems.add(PROBLEM_PROTEIN);
     if (!r.kcalOk) problems.add(PROBLEM_KCAL);
+    if (!r.limitsOk) problems.add(PROBLEM_LIMITS);
     days.push(day);
   }
   return { week: { start: startKey, number: previous ? previous.number + 1 : 1, days }, problems: [...problems] };
@@ -431,5 +560,63 @@ export function applyVariations(next, variations, targets, foodsById) {
     touched.add(d);
   }
   for (const d of touched) solveDay(d, targets, foodsById);
+  return w;
+}
+
+// ---------- meal variants ----------
+// Up to n other versions of one meal: different liked foods of the same roles, with grams
+// solved so the whole day keeps 95–100% kcal, the protein goal (when the day reached it) and the caps.
+// Only this meal's items change; the other meals keep their grams.
+export function mealVariants(week, date, meal, likedFoods, targets, rng = Math.random, n = 3) {
+  const day = week.days.find((d) => d.date === date);
+  if (!day || !day.meals[meal]?.length) return [];
+  const foodsById = new Map(likedFoods.map((f) => [f.id, f]));
+  for (const d of week.days) for (const m of MEALS) for (const it of d.meals[m] || []) if (!foodsById.has(it.foodId)) return [];
+  const T = targets.target;
+  const PT = targets.protein;
+  const C = capsOf(targets);
+  const sig = (items) => items.map((i) => i.foodId).sort().join();
+  const seen = new Set([sig(day.meals[meal])]);
+  const start = dayTotals(day, foodsById);
+  const needProtein = start.protein >= PT;
+  const otherMeals = MEALS.filter((m) => m !== meal);
+  const otherMain = otherMeals.flatMap((m) => day.meals[m]).filter((it) => it.role === 'proteine').map((it) => it.foodId);
+  const byRole = (role) => likedFoods.filter((f) => has(f, role));
+  const out = [];
+
+  for (let attempt = 0; attempt < 40 && out.length < n; attempt++) {
+    const d = clone(day);
+    const items = d.meals[meal];
+    // draw a different liked food for each item (keeping the role), at least one must change
+    let changed = 0;
+    for (const it of items) {
+      const pool = byRole(it.role).filter((f) => !(it.role === 'proteine' && otherMain.includes(f.id)) && !items.some((o) => o !== it && o.foodId === f.id));
+      if (!pool.length) continue;
+      const pick = pool[Math.floor(rng() * pool.length)];
+      if (pick.id !== it.foodId) changed++;
+      it.foodId = pick.id;
+    }
+    if (!changed || seen.has(sig(items))) continue;
+    // budget for this meal = what the day can still take after the other meals
+    const rest = sumValues(otherMeals.flatMap((m) => d.meals[m].map((it) => valuesFor(foodsById.get(it.foodId), it.grams))));
+    solveMeal(items, meal, targets, foodsById, { kcal: 0.975 * T - rest.kcal, protein: Math.max(0, PT - rest.protein) });
+    correctDay(d, targets, foodsById, [meal]);
+    const t = dayTotals(d, foodsById);
+    if (t.kcal > T || t.kcal < 0.95 * T) continue;
+    if (needProtein && t.protein < PT) continue;
+    if (!withinCaps(t, C)) continue;
+    const s = sig(items);
+    if (seen.has(s)) continue;
+    seen.add(s);
+    const v = sumValues(items.map((it) => valuesFor(foodsById.get(it.foodId), it.grams)));
+    out.push({ items, kcal: v.kcal, protein: v.protein, dayKcal: t.kcal, dayPct: Math.round((t.kcal / T) * 100) });
+  }
+  return out;
+}
+
+export function applyMealVariant(week, date, meal, items) {
+  const w = clone(week);
+  const day = w.days.find((d) => d.date === date);
+  if (day) day.meals[meal] = clone(items);
   return w;
 }
