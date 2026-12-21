@@ -57,21 +57,50 @@ const offSearch = await readFile(join(ROOT, 'tests/fixtures/off-search.json'), '
 await context.route('**/cgi/search.pl**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: offSearch }));
 
 try {
-  // 1. Onboarding with the design example
+  // 1. Onboarding in two steps, with the mockup example
   await page.goto(BASE);
   await page.waitForSelector('form');
-  await page.click('button:has-text("Uomo")');
+  const dateIn = (days, year) => page.evaluate(async ([n, y]) => {
+    const f = await import('./src/lib/format.js');
+    const k = f.addDays(f.dayKey(), n);
+    return y ? f.fmtDateFull(k) : f.keyToDate(k).toLocaleDateString('it-IT', { day: 'numeric', month: 'long' });
+  }, [days, year]);
+  check('onboarding step 1 of 2', (await page.textContent('#view')).includes('1 di 2'));
+  await page.click('form button:has-text("Uomo")');
   const inputs = page.locator('form input');
-  await inputs.nth(0).fill('38');
-  await inputs.nth(1).fill('178');
+  await inputs.nth(0).fill('40');
+  await inputs.nth(1).fill('176');
   await inputs.nth(2).fill('84');
-  await page.click('button:has-text("Moderatamente attivo")');
-  await inputs.nth(3).fill('6');
+  await page.click('button:has-text("Poco attivo")');
+  await shot('00a-dati');
+  await page.click('button:has-text("Avanti")');
+  await page.waitForSelector('.gtile[data-goal=lose]');
+  check('onboarding step 2 of 2', (await page.textContent('#view')).includes('2 di 2'));
+  await page.click('.gtile[data-goal=lose]');
+  await page.fill('#goal-kg', '4');
+  await page.click('form .seg button:has-text("0,5 kg")');
+  const loseDate = await dateIn(56, false);
+  const prevLose = await page.textContent('.preview');
+  check(`lose 4 kg at 0,5: preview shows 1.849 and ${loseDate}`, prevLose.includes('1.849') && prevLose.includes(loseDate), prevLose);
+  check('target weight 80 kg shown next to the kg', (await page.inputValue('#goal-weight')) === '80');
+  await shot('00b-obiettivo');
+  await page.click('.gtile[data-goal=gain]');
+  await page.fill('#goal-kg', '4');
+  await page.click('form .seg button:has-text("0,5 kg")');
+  const prevGain = await page.textContent('.preview');
+  const rates = await page.$$eval('form .seg button', (els) => els.map((e) => e.textContent));
+  check('gain 4 kg at 0,5: preview shows 2.949', prevGain.includes('2.949'), prevGain);
+  check('gain: no 0,75 kg option', !rates.some((t) => t.includes('0,75')), rates.join('|'));
+  await page.click('.gtile[data-goal=lose]');
+  await page.fill('#goal-kg', '4');
+  await page.click('form .seg button:has-text("0,5 kg")');
   await page.click('button[type=submit]');
-  await page.waitForSelector('.goal');
+  await page.waitForSelector('.limits');
   const results = await page.textContent('#view');
-  check('results show 1.768 / 2.740 / 117 / 2.190', ['1.768', '2.740', '117', '2.190'].every((s) => results.includes(s)));
-  check('results show the date 15 marzo 2027', results.includes('15 marzo 2027'));
+  check('results show 1.745 / 2.399 / 1.849', ['1.745', '2.399', '1.849'].every((x) => results.includes(x)));
+  check('results show the limits 120 g, 254 g, 72 g, 5 g', ['120 g', '254 g', '72 g', '5 g'].every((x) => results.includes(x)));
+  const reach = await dateIn(56, true);
+  check(`results show the date ${reach}`, results.includes(reach));
   await page.click('[aria-label="Chiudi il suggerimento"]').catch(() => {});
   await shot('01-fabbisogno');
   await page.click('button:has-text("Inizia il diario")');
@@ -199,8 +228,8 @@ try {
     const byId = new Map(BASE_FOODS.map((f) => [f.id, f]));
     return p.days.map((d) => dayTotals(d, byId));
   }, plan);
-  check('plan: every day between 95% and 100% of 2.190 kcal', limits.every((t) => t.kcal <= 2190 && t.kcal >= 0.95 * 2190), limits.map((t) => t.kcal).join(' '));
-  check('plan: every day at least 117 g of protein', limits.every((t) => t.protein >= 117), limits.map((t) => t.protein).join(' '));
+  check('plan: every day between 95% and 100% of 1.849 kcal', limits.every((t) => t.kcal <= 1849 && t.kcal >= 0.95 * 1849), limits.map((t) => t.kcal).join(' '));
+  check('plan: every day at least 120 g of protein', limits.every((t) => t.protein >= 120), limits.map((t) => t.protein).join(' '));
   await shot('09-piano');
   const before = ((await state()).days[today] || []).length;
   await page.click('section[aria-label=Colazione] button:has-text("Mangiato")');

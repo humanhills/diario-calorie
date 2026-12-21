@@ -162,7 +162,7 @@ export function topbar(title, { back, right, left = false } = {}) {
 
 // ---------- v2 components ----------
 const reduceMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-function svgEl(tag, attrs = {}) {
+export function svgEl(tag, attrs = {}) {
   const el = document.createElementNS(SVG_NS, tag);
   for (const [k, v] of Object.entries(attrs)) if (v != null) el.setAttribute(k, String(v));
   return el;
