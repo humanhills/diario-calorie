@@ -1,5 +1,5 @@
 // "Oggi": green header with the calorie gauge and the add button, the four limit rings and the meals.
-import { store, navigate, toast, commit, rerender } from './app.js';
+import { store, navigate, toast, commit } from './app.js';
 import { backupDue, downloadBackup } from './profile.js';
 import { h, icon, gauge, ring, put, MEAL_LOOK } from './components.js';
 import { openAddChoice, openGramsSheet, openManualSheet, entryFood } from './add.js';
@@ -102,7 +102,7 @@ function backupBanner(today) {
   if (!backupDue()) return null;
   const box = h('div', { class: 'banner', role: 'note', style: { margin: '0 0 12px' } },
     h('div', { class: 'grow' }, h('b', null, 'Fai un backup. '), 'I tuoi dati sono solo su questo telefono.',
-      h('div', { style: { marginTop: '8px' } }, h('button', { class: 'mini solid', type: 'button', onclick: () => { downloadBackup(); rerender(); } }, 'Scarica backup'))),
+      h('div', { style: { marginTop: '8px' } }, h('button', { class: 'mini solid', type: 'button', onclick: () => downloadBackup() }, 'Scarica backup'))),
     h('button', { class: 'iconbtn', type: 'button', 'aria-label': 'Ricordamelo tra una settimana', onclick: () => {
       commit((s) => { s.backupSnooze = addDays(today, 7); });
       box.remove();

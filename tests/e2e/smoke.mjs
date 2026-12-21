@@ -3,6 +3,8 @@
 // Against the published site: SMOKE_URL=https://…/diario-calorie/ SMOKE_SHOTS=/tmp/shots node tests/e2e/smoke.mjs
 import { createServer } from 'node:http';
 import { readFile, mkdir, writeFile } from 'node:fs/promises';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { createRequire } from 'node:module';
 import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -394,6 +396,65 @@ try {
   const items = await page.$$('.item');
   check('offline reload still shows Oggi with the entries', items.length >= 9, `${items.length} entries`);
   await context.setOffline(false);
+
+  // 6b. Backup with photos: download, delete everything, restore from the onboarding
+  const beforeBackup = await state();
+  const photoCount = () => page.evaluate(async () => (await (await import('./src/lib/photos.js')).allPhotos()).length);
+  const nPhotos = await photoCount();
+  await page.goto(`${BASE}#/profilo`);
+  await page.click('button:has-text("Scarica backup")');
+  await page.waitForSelector('.sheet :text("Il backup pesa circa")');
+  check('backup sheet says how big the file is', /Il backup pesa circa [\d,]+ MB/.test(await page.textContent('.sheet')), await page.textContent('.sheet .sheet-body'));
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.click('.sheet button:has-text("Scarica")')]);
+  const dlPath = await dl.path();
+  const backup = JSON.parse(readFileSync(dlPath, 'utf8'));
+  const progPhoto = beforeBackup.progressPhotos[0]?.photoId;
+  check('backup is version 2 with the photos', backup.version === 2 && backup.photos.length === nPhotos && backup.photos.some((x) => x.id === progPhoto), `${backup.version} ${backup.photos.length}/${nPhotos}`);
+  await page.click('button:has-text("Cancella tutti i dati")');
+  await page.click('.sheet button:has-text("Cancella tutto")');
+  await page.waitForSelector('#p-age');
+  check('"Cancella tutti i dati" also removes the photos', (await photoCount()) === 0);
+  await page.click('button:has-text("Ripristina un backup")');
+  await page.setInputFiles('input[aria-label="File di backup"]', dlPath);
+  await page.click('.sheet button:has-text("Sostituisci")');
+  await page.waitForSelector('#add-food');
+  await page.waitForFunction(async (n) => (await (await import('./src/lib/photos.js')).allPhotos()).length === n, nPhotos, { timeout: 8000 }).catch(() => {});
+  const restored = await state();
+  check('restore brings back the pressure readings and the analyses', restored.pressure.length === beforeBackup.pressure.length && restored.labs.length === beforeBackup.labs.length, `${restored.pressure.length} ${restored.labs.length}`);
+  check('restore brings back the photos', (await photoCount()) === nPhotos);
+  await page.goto(`${BASE}#/profilo/progressi`);
+  await page.click('.seg button:has-text("Foto")');
+  await page.waitForSelector('.photos .ph img', { timeout: 8000 }).catch(() => {});
+  check('the restored progress photo is shown', (await page.$$('.photos .ph img')).length === 1);
+
+  // 6c. A version 1 backup file restores and gets the new lists
+  const v1 = { app: 'diario-calorie', version: 1, exportedAt: '2026-11-30T10:00:00.000Z', state: {
+    version: 1, profile: { sex: 'F', age: 35, height: 165, weight: 70, activity: 2, goal: { type: 'maintain' } }, foods: [], favorites: [], usage: {}, overrides: {},
+    days: { '2026-11-30': [{ id: 'e1', foodId: 'mela', name: 'Mela', grams: 150, kcal: 78, carbs: 21, protein: 0, fat: 0, meal: 'spuntini', at: '2026-11-30T16:00:00' }] },
+    likes: [], plan: null, planHistory: [], lastBackup: null, firstUse: '2026-11-01' } };
+  const v1Path = join(tmpdir(), 'kcounter-backup-v1.json');
+  writeFileSync(v1Path, JSON.stringify(v1));
+  await page.goto(`${BASE}#/profilo`);
+  await page.setInputFiles('input[aria-label="File di backup"]', v1Path);
+  await page.click('.sheet button:has-text("Sostituisci")');
+  await page.waitForSelector('#add-food');
+  const fromV1 = await state();
+  check('a version 1 backup restores (weight 70, one day, empty health lists)', fromV1.version === 2 && fromV1.profile.weight === 70 && fromV1.days['2026-11-30']?.length === 1 && fromV1.weights[0]?.kg === 70 && fromV1.pressure.length === 0, JSON.stringify({ v: fromV1.version, w: fromV1.weights }));
+
+  // 6d. A version 1 blob left in storage by the old app opens Oggi
+  const oldCtx = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' });
+  const oldPage = await oldCtx.newPage();
+  await oldPage.addInitScript((st) => { if (!localStorage.getItem('diario-calorie:v1')) localStorage.setItem('diario-calorie:v1', JSON.stringify(st)); }, v1.state);
+  await oldPage.goto(`${BASE}#/oggi`);
+  await oldPage.waitForSelector('#add-food', { timeout: 8000 }).catch(() => {});
+  check('a version 1 diary left by the old app opens on Oggi', !!(await oldPage.$('#add-food')));
+  await oldCtx.close();
+
+  // put the full data back for the rest of the run
+  await page.goto(`${BASE}#/profilo`);
+  await page.setInputFiles('input[aria-label="File di backup"]', dlPath);
+  await page.click('.sheet button:has-text("Sostituisci")');
+  await page.waitForSelector('#add-food');
 
   // 7. Voice on first use: the permission prompt takes 6 s, the app must keep listening
   const vpage = await context.newPage();

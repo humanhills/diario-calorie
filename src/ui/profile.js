@@ -1,10 +1,11 @@
 // Onboarding form, needs results and the Profilo tab.
-import { store, navigate, commit, rerender, toast, confirmSheet } from './app.js';
+import { store, navigate, commit, rerender, toast, confirmSheet, openSheet, sheetLayout } from './app.js';
+import { allPhotos, clearPhotos, savePhoto, blobToBase64, base64ToBlob } from '../lib/photos.js';
 import { refreshPlanTargets } from './plan.js';
 import { exportBackup, parseBackup, emptyState, newId } from '../lib/store.js';
 import { h, icon, svgEl, numberField, segmented, choices, topbar, goalTiles, put } from './components.js';
 import { ACTIVITY, RATES, GAIN_RATES, computeNeeds, dayLimits } from '../lib/needs.js';
-import { dayKey, addDays, keyToDate, fmtInt, fmtNum, fmtDateFull } from '../lib/format.js';
+import { dayKey, addDays, keyToDate, fmtInt, fmtNum, fmtDec, fmtDateFull } from '../lib/format.js';
 
 const DISCLAIMER = 'Stime indicative basate sulla formula di Mifflin-St Jeor: non sostituiscono il parere di un medico o di un nutrizionista.';
 const fmtRate = (n) => new Intl.NumberFormat('it-IT', { maximumFractionDigits: 2 }).format(n);
@@ -139,8 +140,12 @@ function renderForm(root, { editing }) {
   const next = h('button', { class: 'btn', type: 'button' }, 'Avanti');
   const submit = h('button', { class: 'btn', type: 'submit' }, editing ? 'Salva' : 'Calcola il mio fabbisogno');
   const head = h('div');
+  const restoreErr = h('p', { class: 'err', hidden: true, role: 'alert' });
+  const restoreFile = editing ? null : restoreInput(restoreErr);
+  const restore = editing ? null : h('div', { class: 'ob-restore' },
+    h('button', { class: 'link small', type: 'button', onclick: () => restoreFile.click() }, 'Hai già usato KCounter? Ripristina un backup'), restoreFile, restoreErr);
   const form = h('form', { class: 'stack', novalidate: true },
-    step1, editing ? h('p', { class: 'section-title' }, 'Obiettivo') : null, step2, editing ? null : next, submit);
+    step1, editing ? h('p', { class: 'section-title' }, 'Obiettivo') : null, step2, editing ? null : next, restore, submit);
   buildRates();
   sync();
 
@@ -157,6 +162,7 @@ function renderForm(root, { editing }) {
     step1.hidden = n !== 1;
     step2.hidden = n !== 2;
     next.hidden = n !== 1;
+    if (restore) restore.hidden = n !== 1;
     submit.hidden = n !== 2;
     const back = n === 2
       ? h('button', { class: 'iconbtn', type: 'button', 'aria-label': 'Indietro', onclick: () => showStep(1) }, icon('left'))
@@ -347,22 +353,38 @@ export function backupDue(state = store.state, today = dayKey()) {
   return dayKey(new Date(state.lastBackup)) <= addDays(today, -30);
 }
 
-export function downloadBackup() {
+// Builds the backup file (photos included), says how big it is, then downloads it.
+export async function downloadBackup() {
+  let photos = [];
+  try {
+    photos = await Promise.all((await allPhotos()).map(async (p) => ({ id: p.id, type: p.type, data: await blobToBase64(p.blob) })));
+  } catch { photos = []; }
   const now = new Date();
-  commit((s) => { s.lastBackup = now.toISOString(); });
-  const blob = new Blob([exportBackup(store.state)], { type: 'application/json' });
-  const url = URL.createObjectURL(blob);
-  const a = h('a', { href: url, download: `kcounter-${dayKey(now)}.json` });
-  document.body.append(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 2000);
-  toast('Backup scaricato');
+  const text = exportBackup({ ...store.state, lastBackup: now.toISOString() }, photos);
+  const mb = Math.max(0.1, Math.round((new Blob([text]).size / 1048576) * 10) / 10);
+  const n = photos.length;
+  openSheet((sheet, close) => {
+    const { body, foot } = sheetLayout(sheet, close, 'Scarica backup');
+    body.append(
+      h('p', { class: 'lede' }, `Il backup pesa circa ${fmtDec(mb)} MB`, n ? ` (${n === 1 ? '1 foto' : `${n} foto`} incluse).` : '.'),
+      h('p', { class: 'small muted', style: { marginTop: '8px', lineHeight: '1.45' } }, 'Contiene tutto: diario, piano, peso, pressione, analisi e foto. Conservalo in un posto sicuro, per esempio su Drive o in una mail a te stesso.'));
+    foot.append(h('button', { class: 'btn', type: 'button', onclick: () => {
+      commit((s) => { s.lastBackup = now.toISOString(); });
+      const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+      const a = h('a', { href: url, download: `kcounter-${dayKey(now)}.json` });
+      document.body.append(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 2000);
+      close();
+      toast('Backup scaricato');
+      rerender();
+    } }, icon('down'), 'Scarica'));
+  }, { label: 'Scarica backup' });
 }
 
-function dataSection() {
-  const s = store.state;
-  const err = h('p', { class: 'err', hidden: true, role: 'alert' });
+// Hidden file input plus the restore flow, shared by Profilo and the onboarding.
+export function restoreInput(err) {
   const file = h('input', { type: 'file', accept: '.json,application/json', hidden: true, 'aria-label': 'File di backup' });
   file.addEventListener('change', async () => {
     const f = file.files?.[0];
@@ -375,22 +397,35 @@ function dataSection() {
     if (!ok) return;
     const res = store.replace(r.state);
     if (!res.ok) { toast(res.error); return; }
-    toast('Backup ripristinato');
+    let photosOk = true;
+    try {
+      await clearPhotos();
+      for (const p of r.photos) await savePhoto(base64ToBlob(p.data, p.type || 'image/jpeg'), p.id);
+    } catch { photosOk = !r.photos.length; }
+    toast(photosOk ? 'Backup ripristinato' : 'Backup ripristinato, ma le foto non si possono salvare su questo browser');
     navigate('oggi');
   });
+  return file;
+}
+
+function dataSection() {
+  const s = store.state;
+  const err = h('p', { class: 'err', hidden: true, role: 'alert' });
+  const file = restoreInput(err);
   const last = s.lastBackup ? `Ultimo backup: ${fmtDateFull(dayKey(new Date(s.lastBackup)))}.` : 'Non hai ancora fatto un backup.';
   return h('section', { 'aria-label': 'I tuoi dati' },
     h('p', { class: 'section-title' }, 'I tuoi dati'),
     h('div', { class: 'panel pad stack' },
-      h('p', { class: 'small', style: { lineHeight: '1.45' } }, 'I dati restano solo su questo telefono. Scarica un backup ogni tanto e conservalo: ti serve se cambi telefono o se il browser cancella i dati. ', h('span', { class: 'muted' }, last)),
+      h('p', { class: 'small', style: { lineHeight: '1.45' } }, 'I dati restano solo su questo telefono. Scarica un backup ogni tanto e conservalo: ti serve se cambi telefono o se il browser cancella i dati. Il backup comprende anche le foto. ', h('span', { class: 'muted' }, last)),
       h('button', { class: 'btn', type: 'button', onclick: downloadBackup }, 'Scarica backup'),
       h('button', { class: 'btn ghost', type: 'button', onclick: () => file.click() }, 'Ripristina backup'),
       file, err),
     h('div', { style: { marginTop: '12px' } },
       h('button', { class: 'btn danger', type: 'button', onclick: async () => {
-        const ok = await confirmSheet({ title: 'Cancella tutti i dati', text: 'Profilo, diario, alimenti aggiunti e piano verranno cancellati da questo telefono. Non si può annullare: se vuoi, scarica prima un backup.', yes: 'Cancella tutto', danger: true });
+        const ok = await confirmSheet({ title: 'Cancella tutti i dati', text: 'Profilo, diario, alimenti aggiunti, piano, peso, pressione, analisi e foto verranno cancellati da questo telefono. Non si può annullare: se vuoi, scarica prima un backup.', yes: 'Cancella tutto', danger: true });
         if (!ok) return;
         store.replace(emptyState());
+        await clearPhotos().catch(() => {});
         toast('Dati cancellati');
         navigate('oggi');
       } }, 'Cancella tutti i dati')));

@@ -449,6 +449,9 @@ svg.i { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-widt
 .variant .use:disabled { background: #E2E7E4; color: var(--ink-3); cursor: default; }
 .btn.ghost svg.i, .btn svg.i { width: 18px; height: 18px; }
 
+.ob-restore { text-align: center; margin-top: 2px; }
+.ob-restore .link { padding: 8px; }
+
 /* ---------- add choice ---------- */
 .seg.mealpick { background: none; padding: 0; gap: 6px; margin-bottom: 14px; }
 .seg.mealpick button { display: flex; align-items: center; justify-content: center; gap: 5px; background: #F1F4F2; border-radius: 12px; font-size: 12.5px; padding: 9px 2px; }
