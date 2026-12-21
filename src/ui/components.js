@@ -45,6 +45,23 @@ export function icon(name, cls = '') {
   return svg;
 }
 
+// Icon and colours of each meal (spec: sun yellow, plate green, apple orange, moon purple).
+export const MEAL_LOOK = {
+  colazione: { icon: 'sun', bg: '#FDF4DC', fg: '#B47F06' },
+  pranzo: { icon: 'plate', bg: 'var(--green-50)', fg: 'var(--green-d)' },
+  spuntini: { icon: 'apple', bg: 'var(--orange-50)', fg: 'var(--orange-d)' },
+  cena: { icon: 'moon', bg: '#EFE8FA', fg: '#6B3FB8' },
+};
+
+// Small round icon of a meal, in its colours.
+export function mealIcon(meal) {
+  const look = MEAL_LOOK[meal];
+  const el = h('span', { class: 'gico' }, icon(look.icon));
+  el.style.background = look.bg;
+  el.style.color = look.fg;
+  return el;
+}
+
 export const MEAL_COLOR = {
   colazione: 'var(--m-colazione)',
   pranzo: 'var(--m-pranzo)',

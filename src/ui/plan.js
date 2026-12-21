@@ -1,13 +1,13 @@
 // "Piano": likes picker, the week, swaps and the weekly variations.
 import { store, commit, navigate, rerender, toast, openSheet, sheetLayout } from './app.js';
-import { h, icon, ruler, topbar, MEAL_COLOR, put } from './components.js';
+import { h, icon, ruler, topbar, mealIcon, put } from './components.js';
 import { entryTime } from './add.js';
 import { GROUPS } from '../data/foods.js';
-import { buildWeek, checkLikes, dayTotals, swapItem, proposeVariations, applyVariations, resolveWeek } from '../lib/planner.js';
-import { computeNeeds } from '../lib/needs.js';
+import { buildWeek, checkLikes, dayTotals, swapItem, proposeVariations, applyVariations, resolveWeek, mealVariants, applyMealVariant } from '../lib/planner.js';
+import { computeNeeds, dayLimits } from '../lib/needs.js';
 import { valuesFor } from '../lib/nutrition.js';
 import { addEntry, newId } from '../lib/store.js';
-import { dayKey, addDays, daysBetween, keyToDate, fmtInt, fmtNum, weekdayLetter, fmtDayShort, MEALS, MEAL_LABEL } from '../lib/format.js';
+import { dayKey, addDays, daysBetween, keyToDate, fmtInt, fmtNum, fmtDec, weekdayLetter, fmtDayShort, MEALS, MEAL_LABEL } from '../lib/format.js';
 
 const DISCLAIMER = 'Questo piano è un esempio costruito con regole generali e non sostituisce un nutrizionista, soprattutto in caso di patologie, gravidanza o terapie.';
 const PLAN_ROLES = ['carbo', 'carbo-colazione', 'proteine', 'latticino', 'verdura', 'frutta', 'condimento', 'frutta-secca', 'topping'];
@@ -25,8 +25,10 @@ export function render(root, params) {
 // ---------- helpers ----------
 export function planTargets() {
   const n = computeNeeds(store.state.profile, dayKey());
-  return { target: n.target, protein: n.protein };
+  return { ...dayLimits(n), target: n.target, protein: n.protein };
 }
+const MEAL_FOR = { colazione: 'la colazione', pranzo: 'il pranzo', spuntini: 'gli spuntini', cena: 'la cena' };
+const DIET_TAG = { vegano: 'Vegano', vegetariano: 'Vegetariano' };
 const isPlanFood = (f) => f.roles?.some((r) => PLAN_ROLES.includes(r));
 export function likedFoods() {
   return store.state.likes.map((id) => store.food(id)).filter((f) => f && isPlanFood(f));
@@ -173,48 +175,152 @@ function renderPlan(root) {
   const tot = dayTotals(day, foods);
   const mealK = Object.fromEntries(MEALS.map((m) => [m, dayTotals({ meals: { [m]: day.meals[m] } }, foods).kcal]));
   const pOk = tot.protein >= t.protein;
+  const cap = (label, v, max, fmt) => h('span', { class: v > max ? 'over' : null }, `${label} ${fmt(v)}/${fmt(max)}`);
   put(root, h('div', { class: 'panel dsum' },
     h('div', { class: 't num' },
       h('span', null, h('b', null, fmtInt(tot.kcal)), ` di ${fmtInt(t.target)} kcal`),
       h('span', { class: 'pok', style: pOk ? null : { color: 'var(--over)' } }, pOk ? icon('check') : null, `Proteine ${fmtInt(tot.protein)} / ${fmtInt(t.protein)} g`)),
-    ruler(MEALS.map((m) => ({ meal: m, kcal: mealK[m] })), t.target, { thin: true })));
+    ruler(MEALS.map((m) => ({ meal: m, kcal: mealK[m] })), t.target, { thin: true }),
+    h('div', { class: 'caps xs num' },
+      cap('Carb.', tot.carbs, t.carbsMax, fmtInt),
+      cap('Grassi', tot.fat, t.fatMax, fmtInt),
+      cap('Sale', tot.salt, t.saltMax, (x) => (Number.isInteger(x) ? String(x) : fmtDec(x))))));
 
+  const meals = h('div', { class: 'stag' });
   for (const meal of MEALS) {
     const items = day.meals[meal];
-    const panel = h('section', { class: 'panel meal', 'aria-label': MEAL_LABEL[meal] },
-      h('h3', null, h('span', null, h('i', { class: 'dot', style: { background: MEAL_COLOR[meal] } }), MEAL_LABEL[meal]), h('span', { class: 'k num' }, `${fmtInt(mealK[meal])} kcal`)));
+    const panel = h('section', { class: 'card pmeal', 'aria-label': MEAL_LABEL[meal] },
+      h('div', { class: 'meal-h' }, mealIcon(meal), h('span', { class: 'ttl' }, MEAL_LABEL[meal]), h('span', { class: 'k num' }, `${fmtInt(mealK[meal])} kcal`)));
+    const list = h('div', { class: 'items' });
     items.forEach((it, index) => {
       const f = foods.get(it.foodId);
-      panel.append(h('button', { class: 'item', type: 'button', onclick: () => openSwap(day.date, meal, index) },
+      list.append(h('button', { class: 'item', type: 'button', 'aria-label': `Sostituisci ${f ? f.name : 'alimento'}`, onclick: () => openSwap(day.date, meal, index) },
         h('span', { class: 'nm' }, f ? f.name : 'Alimento eliminato'), h('span', { class: 'k num' }, `${fmtNum(it.grams)} g`)));
     });
-    const eat = h('div', { class: 'eat' });
-    if (day.eaten?.[meal]) eat.append(h('span', { class: 'done' }, icon('check'), 'Nel diario'));
-    else if (day.date <= today) eat.append(h('button', { class: 'mini solid', type: 'button', onclick: () => markEaten(day.date, meal) }, 'Mangiato'));
-    if (eat.childNodes.length) panel.append(eat);
-    put(root, panel);
+    const eaten = !!day.eaten?.[meal];
+    const future = day.date > today;
+    const eat = eaten
+      ? h('button', { class: 'eat done', type: 'button', disabled: true }, icon('check'), 'Nel diario')
+      : h('button', { class: 'eat', type: 'button', onclick: () => markEaten(day.date, meal) }, icon(future ? 'plus' : 'check'), future ? 'Aggiungi a oggi' : 'L\u2019ho mangiato');
+    const vars = h('button', { class: 'var', type: 'button', onclick: () => openVariants(day.date, meal) }, icon('shuffle'), 'Varianti');
+    panel.append(list, h('div', { class: 'pacts' }, eat, vars));
+    meals.append(panel);
   }
+  put(root, meals);
 
   put(root, 
     h('p', { class: 'center', style: { marginTop: '18px' } }, h('a', { class: 'link', href: '#/piano/cibi' }, 'Modifica cibi')),
     h('p', { class: 'note', style: { marginTop: '14px' } }, DISCLAIMER));
 }
 
+// Copies a planned meal into the diary: on its own day, or today for a future day.
 function markEaten(date, meal) {
   const plan = store.state.plan;
   const day = plan.days.find((d) => d.date === date);
   const foods = planFoodsMap(plan);
+  const today = dayKey();
+  const into = date > today ? today : date;
   commit((s) => {
     for (const it of day.meals[meal]) {
       const f = foods.get(it.foodId);
       if (!f) continue;
-      addEntry(s, { id: newId('e'), foodId: f.id, name: f.name, grams: it.grams, ...valuesFor(f, it.grams), meal, at: entryTime(date, meal) });
+      addEntry(s, { id: newId('e'), foodId: f.id, name: f.name, grams: it.grams, ...valuesFor(f, it.grams), meal, at: entryTime(into, meal) });
     }
     const d = s.plan.days.find((x) => x.date === date);
     d.eaten = { ...(d.eaten || {}), [meal]: true };
   });
-  toast(`${MEAL_LABEL[meal]} copiata nel diario`);
+  toast(into === today && date !== today ? `${MEAL_LABEL[meal]} aggiunta a oggi` : `${MEAL_LABEL[meal]} nel diario`);
   rerender();
+}
+
+// ---------- meal variants ----------
+function itemsLine(items, foods, bold) {
+  const out = [];
+  items.forEach((it, i) => {
+    if (i) out.push(' \u00b7 ');
+    const n = shortName(foods.get(it.foodId)?.name || '\u2014');
+    out.push(bold ? h('b', null, n) : n, ` ${fmtNum(it.grams)} g`);
+  });
+  return out;
+}
+
+function variantName(items, foods) {
+  const main = ['proteine', 'carbo', 'carbo-colazione', 'latticino', 'frutta']
+    .map((r) => items.find((it) => it.role === r)).filter(Boolean);
+  const names = [...new Set(main.map((it) => shortName(foods.get(it.foodId)?.name || '')))].filter(Boolean).slice(0, 2);
+  if (!names.length) return 'Variante';
+  const s = names.map((n, i) => (i ? n.toLowerCase() : n)).join(' e ');
+  return s;
+}
+
+function dietOf(items, foods) {
+  const ds = items.map((it) => foods.get(it.foodId)?.diet);
+  if (ds.every((d) => d === 'vegano')) return 'vegano';
+  if (ds.every((d) => d === 'vegano' || d === 'vegetariano')) return 'vegetariano';
+  return null;
+}
+
+function openVariants(date, meal) {
+  openSheet((sheet, close) => {
+    const { head, body, foot } = sheetLayout(sheet, close, '');
+    const h2 = head.querySelector('h2');
+    h2.replaceChildren('Varianti per ', h('em', null, MEAL_FOR[meal]));
+    const wd = keyToDate(date).toLocaleDateString('it-IT', { weekday: 'long' });
+    const wrap = h('div', { class: 'grow' });
+    h2.replaceWith(wrap);
+    wrap.append(h2, h('p', { class: 'sheet-sub' }, `${wd.charAt(0).toUpperCase()}${wd.slice(1)}: la giornata resta tra 95 e 100%`));
+    const more = h('button', { class: 'btn ghost', type: 'button' }, icon('shuffle'), 'Altre varianti');
+    foot.append(more);
+    more.addEventListener('click', draw);
+
+    function draw() {
+      const plan = store.state.plan;
+      const day = plan.days.find((d) => d.date === date);
+      const foods = planFoodsMap(plan);
+      const t = planTargets();
+      const eaten = !!day.eaten?.[meal];
+      const cur = sumItems(day.meals[meal], foods);
+      const list = mealVariants(plan, date, meal, [...foods.values()], t, Math.random, 3);
+      const cards = [h('div', { class: 'variant current' },
+        h('div', { class: 'vh' }, h('b', null, 'Attuale'), h('span', { class: 'xs muted num' }, `${fmtInt(cur.kcal)} kcal \u00b7 ${fmtInt(cur.protein)} g prot.`)),
+        h('div', { class: 'vi' }, itemsLine(day.meals[meal], foods, false)))];
+      if (eaten) cards.push(h('p', { class: 'note', style: { margin: '4px 2px 10px' } }, 'Questo pasto è già nel diario: le varianti si possono guardare ma non usare.'));
+      for (const v of list) {
+        const diet = dietOf(v.items, foods);
+        const use = h('button', { class: 'use', type: 'button', disabled: eaten }, 'Usa questa');
+        use.addEventListener('click', () => {
+          commit((s) => { s.plan = applyMealVariant(s.plan, date, meal, v.items); });
+          toast(`${MEAL_LABEL[meal]} cambiata`);
+          close();
+          rerender();
+        });
+        cards.push(h('div', { class: 'variant' },
+          h('div', { class: 'vh' }, h('b', null, variantName(v.items, foods)), diet ? h('span', { class: 'vg' }, icon('leaf'), DIET_TAG[diet]) : null),
+          h('div', { class: 'vi' }, itemsLine(v.items, foods, true)),
+          h('div', { class: 'vf' }, h('span', { class: 'stats num' }, h('span', null, `${fmtInt(v.kcal)} kcal`), h('span', { class: 'p' }, `${fmtInt(v.protein)} g prot.`), h('span', { class: 'muted' }, `${v.dayPct}%`)), use)));
+      }
+      if (!list.length) {
+        cards.push(h('p', { class: 'note', style: { margin: '8px 2px' } }, 'Con i cibi che ti piacciono non trovo altre combinazioni che restino nelle tue calorie e nei tuoi limiti. ',
+          h('a', { class: 'link', href: '#/piano/cibi', onclick: close }, 'Aggiungi altri cibi')));
+      }
+      body.replaceChildren(...cards);
+      body.scrollTop = 0;
+    }
+    draw();
+  }, { label: `Varianti per ${MEAL_FOR[meal]}` });
+}
+
+function sumItems(items, foods) {
+  let kcal = 0;
+  let protein = 0;
+  for (const it of items) {
+    const f = foods.get(it.foodId);
+    if (!f) continue;
+    const v = valuesFor(f, it.grams);
+    kcal += v.kcal;
+    protein += v.protein;
+  }
+  return { kcal, protein };
 }
 
 function openSwap(date, meal, index) {

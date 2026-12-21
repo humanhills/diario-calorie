@@ -1,19 +1,12 @@
 // "Oggi": green header with the calorie gauge and the add button, the four limit rings and the meals.
 import { store, navigate, toast, commit, rerender } from './app.js';
 import { backupDue, downloadBackup } from './profile.js';
-import { h, icon, gauge, ring, put } from './components.js';
+import { h, icon, gauge, ring, put, MEAL_LOOK } from './components.js';
 import { openAddChoice, openGramsSheet, openManualSheet, entryFood } from './add.js';
 import { computeNeeds, dayLimits } from '../lib/needs.js';
 import { sumValues } from '../lib/nutrition.js';
 import { dayKey, addDays, fmtInt, fmtNum, fmtDayLong, MEALS, MEAL_LABEL } from '../lib/format.js';
 
-// Icon and colours of each meal (spec: sun yellow, plate green, apple orange, moon purple).
-export const MEAL_LOOK = {
-  colazione: { icon: 'sun', bg: '#FDF4DC', fg: '#B47F06' },
-  pranzo: { icon: 'plate', bg: 'var(--green-50)', fg: 'var(--green-d)' },
-  spuntini: { icon: 'apple', bg: 'var(--orange-50)', fg: 'var(--orange-d)' },
-  cena: { icon: 'moon', bg: '#EFE8FA', fg: '#6B3FB8' },
-};
 
 export function render(root, params) {
   const today = dayKey();

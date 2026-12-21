@@ -416,6 +416,39 @@ svg.i { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-widt
 @keyframes pulse { 50% { transform: scale(.92); opacity: .75; } }
 .vw-img.zoom { overflow: auto; touch-action: pinch-zoom pan-x pan-y; }
 
+/* ---------- plan meals and variants ---------- */
+.dsum .caps { display: flex; gap: 12px; margin-top: 8px; color: var(--ink-2); font-weight: 600; flex-wrap: wrap; }
+.dsum .caps .over { color: var(--over); font-weight: 800; }
+.pmeal { padding: 12px 14px; margin-top: 10px; }
+.pmeal .meal-h .k { font-size: 14.5px; }
+.pmeal .items { margin: 6px 0 0 44px; display: flex; flex-direction: column; }
+.pmeal .item { padding: 6px 0; border-top: 0; font-size: 13.5px; align-items: baseline; }
+.pmeal .item + .item { border-top: 1px solid var(--line); }
+.pmeal .item .nm { font-weight: 600; }
+.pmeal .item .k { font-size: 13px; color: var(--ink-2); font-weight: 600; }
+.pacts { display: flex; gap: 8px; margin-top: 11px; }
+.pacts button { flex: 1; height: 40px; border-radius: 12px; font-size: 13.5px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 6px; }
+.pacts svg.i { width: 17px; height: 17px; stroke-width: 2.2; }
+.pacts .eat { background: var(--green); color: #fff; }
+.pacts .eat.done { background: var(--green-50); color: var(--green-d); cursor: default; }
+.pacts .var { background: var(--card); color: var(--green-d); box-shadow: inset 0 0 0 1.6px var(--green); }
+.sheet-sub { font-size: 12.5px; color: var(--ink-2); margin-top: 2px; font-weight: 500; }
+.variant { border-radius: 18px; padding: 12px 14px; box-shadow: inset 0 0 0 1.4px var(--line); margin-bottom: 10px; animation: rise .45s var(--spring) both; }
+.variant:nth-of-type(2) { animation-delay: .06s; }
+.variant:nth-of-type(3) { animation-delay: .12s; }
+.variant:nth-of-type(4) { animation-delay: .18s; }
+.variant.current { background: #F6F8F7; }
+.variant .vh { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; }
+.variant .vh b { font-size: 14px; font-weight: 800; }
+.variant .vi { font-size: 13px; color: var(--ink-2); line-height: 1.55; }
+.variant .vi b { color: var(--ink); font-weight: 600; }
+.variant .vf { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 9px; }
+.variant .vf .stats { display: flex; gap: 10px; font-size: 12.5px; font-weight: 700; }
+.variant .vf .stats .p { color: var(--green-d); }
+.variant .use { height: 34px; padding: 0 14px; border-radius: 11px; background: var(--green); color: #fff; font-size: 13px; font-weight: 700; flex: none; }
+.variant .use:disabled { background: #E2E7E4; color: var(--ink-3); cursor: default; }
+.btn.ghost svg.i, .btn svg.i { width: 18px; height: 18px; }
+
 /* ---------- add choice ---------- */
 .seg.mealpick { background: none; padding: 0; gap: 6px; margin-bottom: 14px; }
 .seg.mealpick button { display: flex; align-items: center; justify-content: center; gap: 5px; background: #F1F4F2; border-radius: 12px; font-size: 12.5px; padding: 9px 2px; }
