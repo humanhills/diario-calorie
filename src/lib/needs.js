@@ -9,6 +9,20 @@ export const ACTIVITY = [
   { level: 5, factor: 1.9, label: 'Estremamente attivo', desc: 'Lavoro fisico e allenamento quotidiano' },
 ];
 export const RATES = [0.25, 0.5, 0.75];
+export const GAIN_RATES = [0.25, 0.5];
+const GAIN_MAX = 0.5;
+const SALT_MAX = 5;
+const r1 = (n) => Math.round(n * 10) / 10;
+
+// Daily limits: protein goal, carbs at most 55% and fat at most 35% of the target, salt at most 5 g.
+export function dayLimits(needs) {
+  return {
+    protein: needs.protein,
+    carbsMax: Math.round((0.55 * needs.target) / 4),
+    fatMax: Math.round((0.35 * needs.target) / 9),
+    saltMax: SALT_MAX,
+  };
+}
 const KCAL_PER_KG = 7700;
 const PROTEIN_PER_KG = 1.5;
 
@@ -25,17 +39,19 @@ export function computeNeeds(profile, todayKey) {
   const floor = floorFor(sex);
   const warnings = [];
 
+  if (goal.type === 'gain' && goal.kg > 0) return gainNeeds({ bmr, tdee, floor, weight, goal, todayKey, warnings });
   if (goal.type !== 'lose' || !(goal.kg > 0)) {
-    return { bmr, tdee, target: Math.max(tdee, floor), protein: Math.round(weight * PROTEIN_PER_KG), ratePerWeek: 0, deficit: 0, reachDate: null, floor, flooredAt: false, warnings };
+    return { bmr, tdee, target: Math.max(tdee, floor), protein: Math.round(weight * PROTEIN_PER_KG), targetWeight: weight, ratePerWeek: 0, deficit: 0, surplus: 0, reachDate: null, floor, flooredAt: false, warnings };
   }
 
-  const protein = Math.round(Math.max(weight - goal.kg, 0) * PROTEIN_PER_KG);
+  const targetWeight = r1(Math.max(weight - goal.kg, 0));
+  const protein = Math.round(targetWeight * PROTEIN_PER_KG);
   let rate;
   if (goal.by) {
     const days = daysBetween(todayKey, goal.by);
     if (days <= 0) {
       warnings.push('date-past');
-      return { bmr, tdee, target: tdee, protein, ratePerWeek: 0, deficit: 0, reachDate: null, floor, flooredAt: false, warnings };
+      return { bmr, tdee, target: tdee, protein, targetWeight, ratePerWeek: 0, deficit: 0, surplus: 0, reachDate: null, floor, flooredAt: false, warnings };
     }
     rate = goal.kg / (days / 7);
     if (rate > 1) warnings.push('too-fast');
@@ -56,5 +72,25 @@ export function computeNeeds(profile, todayKey) {
   if (realRate > 0) {
     reachDate = !flooredAt && goal.by ? goal.by : addDays(todayKey, Math.ceil((goal.kg / realRate) * 7));
   }
-  return { bmr, tdee, target, protein, ratePerWeek: Math.round(realRate * 100) / 100, deficit: tdee - target, reachDate, floor, flooredAt, warnings };
+  return { bmr, tdee, target, protein, targetWeight, ratePerWeek: Math.round(realRate * 100) / 100, deficit: tdee - target, surplus: 0, reachDate, floor, flooredAt, warnings };
+}
+
+function gainNeeds({ bmr, tdee, floor, weight, goal, todayKey, warnings }) {
+  const targetWeight = r1(weight + goal.kg);
+  const protein = Math.round(targetWeight * PROTEIN_PER_KG);
+  let rate = goal.rate ?? 0.25;
+  let byDate = null;
+  if (goal.by) {
+    const days = daysBetween(todayKey, goal.by);
+    if (days <= 0) {
+      warnings.push('date-past');
+      return { bmr, tdee, target: Math.max(tdee, floor), protein, targetWeight, ratePerWeek: 0, deficit: 0, surplus: 0, reachDate: null, floor, flooredAt: false, warnings };
+    }
+    rate = goal.kg / (days / 7);
+    if (rate > GAIN_MAX) { warnings.push('too-fast'); rate = GAIN_MAX; } else byDate = goal.by;
+  }
+  rate = Math.min(rate, GAIN_MAX);
+  const surplus = Math.round((rate * KCAL_PER_KG) / 7);
+  const reachDate = byDate || addDays(todayKey, Math.ceil((goal.kg / rate) * 7));
+  return { bmr, tdee, target: Math.max(tdee + surplus, floor), protein, targetWeight, ratePerWeek: Math.round(rate * 100) / 100, deficit: 0, surplus, reachDate, floor, flooredAt: false, warnings };
 }
