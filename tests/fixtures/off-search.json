@@ -1,0 +1,5 @@
+{"count":3,"page":1,"products":[
+ {"code":"8000000000011","product_name":"Yogurt greco colato 2%","brands":"Marca A, Marca B","serving_quantity":"150","nutriments":{"energy-kcal_100g":73,"carbohydrates_100g":3.5,"proteins_100g":9.2,"fat_100g":2}},
+ {"code":"8000000000028","product_name_it":"Yogurt greco al miele","product_name":"Greek yogurt honey","nutriments":{"energy_100g":535.6,"carbohydrates_100g":14,"proteins_100g":7,"fat_100g":4.5}},
+ {"code":"8000000000035","product_name":"Yogurt senza valori","nutriments":{}}
+]}
