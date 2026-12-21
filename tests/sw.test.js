@@ -14,3 +14,9 @@ test('service worker precaches every app file, and only existing ones', () => {
   for (const f of listed) if (f !== './') assert.ok(existsSync(new URL(f, root)), `listed but missing: ${f}`);
   assert.match(sw, /const VERSION = 'dc-v\d+';/);
 });
+
+test('Tesseract files are not precached but cached on first use in dc-ocr', () => {
+  assert.ok(!listed.some((f) => f.startsWith('vendor/tesseract/')), 'vendor/tesseract/ must stay out of FILES');
+  assert.match(sw, /const OCR_CACHE = 'dc-ocr';/);
+  assert.match(sw, /vendor\/tesseract\//);
+});
