@@ -1,0 +1,127 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { buildWeek, checkLikes, dayTotals, proposeVariations, applyVariations, swapItem, MEAL_SHARE } from '../src/lib/planner.js';
+import { BASE_FOODS } from '../src/data/foods.js';
+
+function rng(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+const byId = new Map(BASE_FOODS.map((f) => [f.id, f]));
+const DESIGN_LIKES = ['petto-pollo', 'tacchino', 'merluzzo', 'salmone', 'tonno-naturale', 'uovo', 'yogurt-greco-0', 'parmigiano', 'ceci-secchi', 'lenticchie-secche',
+  'pasta-semola', 'riso', 'pane-integrale', 'fiocchi-avena', 'patate', 'zucchine', 'pomodorini', 'lattuga', 'mela', 'banana', 'olio-evo', 'mandorle', 'latte-ps', 'fette-biscottate'];
+const liked = DESIGN_LIKES.map((id) => byId.get(id));
+const targets = { target: 2190, protein: 117 };
+const items = (week) => week.days.flatMap((d) => Object.entries(d.meals).flatMap(([meal, list]) => list.map((it) => ({ ...it, meal, date: d.date }))));
+
+function assertWithinLimits(week, t, label) {
+  for (const d of week.days) {
+    const tot = dayTotals(d, byId);
+    assert.ok(tot.kcal <= t.target && tot.kcal >= 0.95 * t.target, `${label} ${d.date} kcal ${tot.kcal}`);
+    assert.ok(tot.protein >= t.protein, `${label} ${d.date} protein ${tot.protein}`);
+  }
+}
+
+test('meal shares', () => {
+  assert.deepEqual(MEAL_SHARE, { colazione: 0.2, pranzo: 0.35, spuntini: 0.1, cena: 0.35 });
+});
+test('checkLikes', () => {
+  assert.deepEqual(checkLikes(liked), { ok: true, missing: [] });
+  assert.deepEqual(checkLikes(liked.filter((f) => !f.roles.includes('verdura'))).missing, ['verdura']);
+  assert.deepEqual(checkLikes([byId.get('mela')]).missing, ['proteine', 'carbo', 'verdura', 'frutta']);
+});
+test('every day within 95–100% of target and protein reached', () => {
+  for (const seed of [1, 2, 3, 4, 5]) {
+    const { week, problems } = buildWeek(targets, liked, '2026-12-22', rng(seed));
+    assert.equal(week.days.length, 7);
+    assert.equal(week.days[0].date, '2026-12-22');
+    assert.equal(week.days[6].date, '2026-12-28');
+    assert.equal(week.number, 1);
+    assertWithinLimits(week, targets, `seed ${seed}`);
+    assert.deepEqual(problems, []);
+  }
+});
+test('only liked foods are used', () => {
+  const { week } = buildWeek(targets, liked, '2026-12-22', rng(1));
+  for (const it of items(week)) assert.ok(DESIGN_LIKES.includes(it.foodId), it.foodId);
+});
+test('variety rules', () => {
+  for (const seed of [1, 2, 3]) {
+    const { week } = buildWeek(targets, liked, '2026-12-22', rng(seed));
+    const mains = items(week).filter((it) => it.role === 'proteine' && (it.meal === 'pranzo' || it.meal === 'cena'));
+    assert.equal(mains.length, 14);
+    for (const d of week.days) {
+      const p = d.meals.pranzo.find((i) => i.role === 'proteine')?.foodId;
+      const c = d.meals.cena.find((i) => i.role === 'proteine')?.foodId;
+      assert.notEqual(p, c, d.date);
+    }
+    const counts = {};
+    for (const m of mains) counts[m.foodId] = (counts[m.foodId] || 0) + 1;
+    for (const [id, n] of Object.entries(counts)) assert.ok(n <= 2, `${id} ${n}`);
+    assert.ok(mains.filter((m) => byId.get(m.foodId).group === 'legumi').length >= 2);
+    assert.ok(mains.filter((m) => byId.get(m.foodId).group === 'pesce').length >= 2);
+  }
+});
+test('portions respect limits and steps', () => {
+  const { week } = buildWeek(targets, liked, '2026-12-22', rng(2));
+  for (const it of items(week)) {
+    const f = byId.get(it.foodId);
+    assert.ok(it.grams >= f.min && it.grams <= f.max, `${it.foodId} ${it.grams}`);
+    assert.equal(it.grams % f.step, 0, `${it.foodId} ${it.grams}`);
+  }
+});
+test('meal templates', () => {
+  const { week } = buildWeek(targets, liked, '2026-12-22', rng(3));
+  const d = week.days[0];
+  assert.deepEqual(d.meals.colazione.map((i) => i.role), ['latticino', 'carbo-colazione', 'frutta']);
+  assert.deepEqual(d.meals.pranzo.map((i) => i.role).slice(0, 4), ['carbo', 'proteine', 'verdura', 'condimento']);
+  assert.deepEqual(d.meals.cena.map((i) => i.role), ['proteine', 'verdura', 'carbo', 'condimento']);
+  assert.equal(d.meals.spuntini[0].role, 'frutta');
+  assert.deepEqual(d.eaten, {});
+});
+test('variations keep limits and start next week', () => {
+  const { week } = buildWeek(targets, liked, '2026-12-22', rng(7));
+  const { next, variations } = proposeVariations(week, liked, targets, rng(8));
+  assert.equal(next.days[0].date, '2026-12-29');
+  assert.equal(next.number, 2);
+  assert.ok(variations.length >= 4);
+  for (const v of variations) {
+    assert.notEqual(v.fromFoodId, v.toFoodId);
+    assert.equal(byId.get(v.toFoodId).roles.includes(v.role), true);
+  }
+  assertWithinLimits(next, targets, 'next');
+});
+test('rejecting a variation restores the old food', () => {
+  const { week } = buildWeek(targets, liked, '2026-12-22', rng(7));
+  const { next, variations } = proposeVariations(week, liked, targets, rng(8));
+  const v = { ...variations[0], accepted: false };
+  const applied = applyVariations(next, [v, ...variations.slice(1)], targets, byId);
+  const day = applied.days.find((d) => d.date === v.date);
+  assert.equal(day.meals[v.meal][v.index].foodId, v.fromFoodId);
+  assertWithinLimits(applied, targets, 'applied');
+});
+test('swapItem replaces and re-solves', () => {
+  const { week } = buildWeek(targets, liked, '2026-12-22', rng(4));
+  const d = week.days[2];
+  const idx = d.meals.cena.findIndex((i) => i.role === 'proteine');
+  const other = DESIGN_LIKES.find((id) => byId.get(id).roles.includes('proteine') && id !== d.meals.cena[idx].foodId && id !== d.meals.pranzo.find((i) => i.role === 'proteine').foodId);
+  const w2 = swapItem(week, d.date, 'cena', idx, other, targets, byId);
+  assert.equal(w2.days[2].meals.cena[idx].foodId, other);
+  assert.notEqual(week.days[2].meals.cena[idx].foodId, other, 'original untouched');
+  assertWithinLimits(w2, targets, 'swap');
+});
+test('low-calorie target', () => {
+  const t = { target: 1200, protein: 90 };
+  for (const seed of [1, 2, 3]) assertWithinLimits(buildWeek(t, liked, '2026-12-22', rng(seed)).week, t, `low ${seed}`);
+});
+test('impossible protein is reported', () => {
+  const few = ['pasta-semola', 'riso', 'zucchine', 'pomodorini', 'lattuga', 'mela', 'banana', 'olio-evo'].map((id) => byId.get(id));
+  const { problems } = buildWeek(targets, few, '2026-12-22', rng(1));
+  assert.ok(problems.includes('Con i cibi scelti non riesco a raggiungere le proteine: aggiungi carne, pesce, uova o legumi.'));
+});
