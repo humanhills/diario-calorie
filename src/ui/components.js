@@ -238,9 +238,9 @@ export function gauge({ eaten, target, full = false }) {
   const eatenB = h('b', { class: 'num' }, fmtInt(e));
   const targetB = h('b', { class: 'num' }, fmtInt(target));
   wrap.append(h('div', { class: 'kc' },
-    h('div', { class: 'side l' }, h('span', { class: 'sic' }, icon('fork')), eatenB, h('span', null, 'mangiate')),
+    h('div', { class: 'side side-l' }, h('span', { class: 'sic' }, icon('fork')), eatenB, h('span', null, 'mangiate')),
     g,
-    h('div', { class: 'side r' }, h('span', { class: 'sic' }, icon('target')), targetB, h('span', null, 'il tuo limite'))));
+    h('div', { class: 'side side-r' }, h('span', { class: 'sic' }, icon('target')), targetB, h('span', null, 'il tuo limite'))));
   wrap.setAttribute('role', 'img');
   wrap.setAttribute('aria-label', `${fmtInt(e)} kcal mangiate su ${fmtInt(target)}: ${over ? `${fmtInt(-left)} in più` : `ne restano ${fmtInt(left)}`}`);
   if (full) {

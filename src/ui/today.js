@@ -1,11 +1,19 @@
-// "Oggi": the day's total, the ruler, macros and the meals.
+// "Oggi": green header with the calorie gauge and the add button, the four limit rings and the meals.
 import { store, navigate, toast, commit, rerender } from './app.js';
 import { backupDue, downloadBackup } from './profile.js';
-import { h, icon, ruler, MEAL_COLOR, put } from './components.js';
-import { openAddSheet, openGramsSheet, openManualSheet, entryFood } from './add.js';
-import { computeNeeds } from '../lib/needs.js';
+import { h, icon, gauge, ring, put } from './components.js';
+import { openAddChoice, openGramsSheet, openManualSheet, entryFood } from './add.js';
+import { computeNeeds, dayLimits } from '../lib/needs.js';
 import { sumValues } from '../lib/nutrition.js';
-import { dayKey, addDays, fmtInt, fmtNum, fmtDayLong, MEALS, MEAL_LABEL, mealForHour } from '../lib/format.js';
+import { dayKey, addDays, fmtInt, fmtNum, fmtDayLong, MEALS, MEAL_LABEL } from '../lib/format.js';
+
+// Icon and colours of each meal (spec: sun yellow, plate green, apple orange, moon purple).
+export const MEAL_LOOK = {
+  colazione: { icon: 'sun', bg: '#FDF4DC', fg: '#B47F06' },
+  pranzo: { icon: 'plate', bg: 'var(--green-50)', fg: 'var(--green-d)' },
+  spuntini: { icon: 'apple', bg: 'var(--orange-50)', fg: 'var(--orange-d)' },
+  cena: { icon: 'moon', bg: '#EFE8FA', fg: '#6B3FB8' },
+};
 
 export function render(root, params) {
   const today = dayKey();
@@ -16,6 +24,7 @@ export function render(root, params) {
 export function dayTitle(day) {
   const today = dayKey();
   if (day === today) return 'Oggi';
+  if (day === addDays(today, -1)) return 'Ieri';
   const s = fmtDayLong(day);
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
@@ -24,57 +33,64 @@ export function renderToday(root, day) {
   const today = dayKey();
   const entries = store.state.days[day] || [];
   const needs = computeNeeds(store.state.profile, today);
-  const target = needs.target;
+  const lim = dayLimits(needs);
   const tot = sumValues(entries);
   const byMeal = Object.fromEntries(MEALS.map((m) => [m, entries.filter((e) => e.meal === m)]));
-  const mealKcal = Object.fromEntries(MEALS.map((m) => [m, sumValues(byMeal[m]).kcal]));
-  const over = tot.kcal - target;
+
+  // The whole entrance sequence once a day, then the short one.
+  const full = store.state.gaugeSeen !== today;
+  if (full) store.update((s) => { s.gaugeSeen = today; });
 
   const prev = addDays(day, -1);
   const next = addDays(day, 1);
+  const [wd, dd, mm] = fmtDayLong(day).split(' ');
+  const short = `${wd.slice(0, 3)} ${dd} ${(mm || '').slice(0, 3)}`;
   const nav = h('div', { class: 'daynav' },
-    h('button', { class: 'iconbtn', type: 'button', 'aria-label': 'Giorno precedente', onclick: () => navigate('oggi', prev) }, icon('left')),
-    h('div', { class: 'd' }, h('b', null, dayTitle(day)),
-      day === today ? h('span', null, fmtDayLong(day)) : h('a', { class: 'link', href: '#/oggi', style: { fontSize: '12.5px' } }, 'Torna a oggi')),
-    h('button', { class: 'iconbtn', type: 'button', 'aria-label': 'Giorno successivo', disabled: day >= today, onclick: () => navigate('oggi', next >= today ? null : next) }, icon('right')));
+    h('button', { class: 'iconbtn', id: 'open-history', type: 'button', 'aria-label': 'Storico', onclick: () => navigate('storico') }, icon('cal')),
+    h('div', { class: 'd' },
+      h('button', { class: 'dayarrow', type: 'button', 'aria-label': 'Giorno precedente', onclick: () => navigate('oggi', prev) }, icon('left')),
+      h('span', { class: 'dt' }, h('b', null, `${dayTitle(day)}${day === today || day === prev ? `, ${short}` : ''}`),
+        day === today ? null : h('a', { class: 'back', href: '#/oggi' }, 'Torna a oggi')),
+      h('button', { class: 'dayarrow', type: 'button', 'aria-label': 'Giorno successivo', disabled: day >= today, onclick: () => navigate('oggi', next >= today ? null : next) }, icon('right'))),
+    h('button', { class: 'iconbtn', id: 'open-profile', type: 'button', 'aria-label': 'Profilo', onclick: () => navigate('profilo') }, icon('user')));
 
-  const left = over > 0
-    ? h('div', { class: 'left over' }, h('b', { class: 'num' }, fmtInt(over)), h('span', null, 'kcal in più'))
-    : h('div', { class: 'left' }, h('b', { class: 'num' }, fmtInt(-over)), h('span', null, 'rimaste'));
-  const proteinOk = tot.protein >= needs.protein;
-  const total = h('section', { class: 'panel total', 'aria-label': 'Totale del giorno' },
-    h('div', { class: 'row' },
-      h('div', { class: 'eaten num' }, fmtInt(tot.kcal), h('small', null, `di ${fmtInt(target)} kcal`)),
-      left),
-    ruler(MEALS.map((m) => ({ meal: m, kcal: mealKcal[m] })), target, { label: `${fmtInt(tot.kcal)} calorie su ${fmtInt(target)}` }),
-    h('div', { class: 'legend' }, MEALS.map((m) => h('span', null, h('i', { style: { background: MEAL_COLOR[m] } }), MEAL_LABEL[m]))),
-    h('div', { class: 'macros num' },
-      h('div', null, 'Carboidrati', h('b', null, `${fmtInt(tot.carbs)} g`)),
-      h('div', null, 'Proteine', h('b', { class: proteinOk ? 'ok-text' : null }, `${fmtInt(tot.protein)} `, h('span', { class: 'of' }, `/ ${fmtInt(needs.protein)} g`))),
-      h('div', null, 'Grassi', h('b', null, `${fmtInt(tot.fat)} g`))));
+  const hero = h('section', { class: 'hero', 'aria-label': 'Calorie del giorno' },
+    nav,
+    gauge({ eaten: tot.kcal, target: needs.target, full }),
+    h('button', { class: 'addbtn', id: 'add-food', type: 'button', onclick: () => openAddChoice({ day }) },
+      h('span', { class: 'pl' }, icon('plus')), 'AGGIUNGI CIBO'));
 
-  const meals = MEALS.map((m) => {
+  const d0 = full ? 1.5 : 0.1;
+  const rings = h('section', { class: `card rings${full ? ' full' : ''}`, 'aria-label': 'Carboidrati, proteine, grassi e sale' },
+    ring({ value: tot.carbs, max: lim.carbsMax, kind: 'cap', color: 'var(--carb)', label: 'Carboidrati', delay: d0 }),
+    ring({ value: tot.protein, max: lim.protein, kind: 'goal', color: 'var(--prot)', label: 'Proteine', delay: d0 + 0.08 }),
+    ring({ value: tot.fat, max: lim.fatMax, kind: 'cap', color: 'var(--fat)', label: 'Grassi', delay: d0 + 0.16 }),
+    ring({ value: tot.salt || 0, max: lim.saltMax, kind: 'cap', color: 'var(--salt)', label: 'Sale', delay: d0 + 0.24 }));
+
+  const meals = h('div', { class: 'meals stag' }, MEALS.map((m) => {
     const list = byMeal[m];
-    const panel = h('section', { class: 'panel meal', 'aria-label': MEAL_LABEL[m] },
-      h('h3', null, h('span', null, h('i', { class: 'dot', style: { background: MEAL_COLOR[m] } }), MEAL_LABEL[m]), h('span', { class: 'k num' }, list.length ? `${fmtInt(mealKcal[m])} kcal` : '')));
-    if (!list.length) {
-      panel.append(h('button', { class: 'empty-meal', type: 'button', onclick: () => openAddSheet({ day, meal: m }) },
-        h('span', null, 'Niente per ora'), h('span', { class: 'link' }, 'Aggiungi')));
+    const look = MEAL_LOOK[m];
+    const gico = h('span', { class: 'gico' }, icon(look.icon));
+    gico.style.background = look.bg;
+    gico.style.color = look.fg;
+    const card = h('section', { class: 'card mcard', 'aria-label': MEAL_LABEL[m] },
+      h('div', { class: 'meal-h' }, gico, h('span', { class: 'ttl' }, MEAL_LABEL[m]),
+        h('span', { class: `k num${list.length ? '' : ' muted'}` }, fmtInt(sumValues(list).kcal)),
+        h('button', { class: 'sq', type: 'button', 'aria-label': `Aggiungi a ${MEAL_LABEL[m]}`, onclick: () => openAddChoice({ day, meal: m }) }, icon('plus'))));
+    if (!list.length) card.append(h('p', { class: 'empty' }, 'Niente per ora'));
+    else {
+      card.append(h('div', { class: 'items' }, list.map((e) => h('button', { class: 'item', type: 'button', onclick: () => editEntry(day, e) },
+        h('span', { class: 'nm' }, e.name),
+        h('span', { class: 'k num' }, e.grams ? `${fmtNum(e.grams)} g · ${fmtInt(e.kcal)}` : fmtInt(e.kcal))))));
     }
-    for (const e of list) {
-      panel.append(h('button', { class: 'item', type: 'button', onclick: () => editEntry(day, e) },
-        h('span', { class: 'nm' }, e.name, e.grams ? h('small', { class: 'num' }, `${fmtNum(e.grams)} g`) : null),
-        h('span', { class: 'k num' }, fmtInt(e.kcal))));
-    }
-    return panel;
-  });
+    return card;
+  }));
 
-  const defaultMeal = mealForHour(new Date().getHours());
   const actions = h('div', { class: 'actions' },
-    h('button', { class: 'voicebtn', type: 'button', onclick: () => openVoice(day) }, icon('mic'), 'Dimmi cosa hai mangiato'),
-    h('button', { class: 'fab', type: 'button', 'aria-label': 'Aggiungi un alimento', onclick: () => openAddSheet({ day, meal: defaultMeal }) }, icon('plus')));
+    h('button', { class: 'voicebtn', type: 'button', onclick: () => openVoice(day) }, icon('mic'), 'Dimmi cosa hai mangiato'));
 
-  put(root, nav, backupBanner(today), total, ...meals, actions);
+  root.classList.add('has-hero');
+  put(root, hero, rings, backupBanner(today), meals, actions);
 }
 
 function editEntry(day, e) {

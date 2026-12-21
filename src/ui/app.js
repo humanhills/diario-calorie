@@ -80,7 +80,7 @@ async function render({ keepSheets = false } = {}) {
   const route = { tab, params };
   const enter = keepSheets ? null : enterClass(lastRoute, route);
   lastRoute = route;
-  view.classList.remove('view-enter', 'view-enter-right', 'view-enter-left');
+  view.classList.remove('view-enter', 'view-enter-right', 'view-enter-left', 'has-hero');
   if (enter) {
     void view.offsetWidth;
     view.classList.add(enter);

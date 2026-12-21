@@ -75,7 +75,7 @@ try {
   await page.click('[aria-label="Chiudi il suggerimento"]').catch(() => {});
   await shot('01-fabbisogno');
   await page.click('button:has-text("Inizia il diario")');
-  await page.waitForSelector('.total');
+  await page.waitForSelector('#add-food');
   // v2 shell: font, nav with 4 tabs and the centre add button, light theme only
   const shell = await page.evaluate(() => ({
     font: getComputedStyle(document.body).fontFamily,
@@ -89,8 +89,15 @@ try {
   check('nav has 4 tabs and the add button', shell.tabs === 4 && shell.fab, `${shell.tabs} tabs, fab ${shell.fab}`);
   check('no dark colour scheme rules', !shell.dark);
 
+  // Oggi: the add button is in view, four rings with their limits
+  const addBox = await page.locator('#add-food').boundingBox();
+  check('"Aggiungi cibo" is visible above the fold', !!addBox && addBox.y + addBox.height <= 844, JSON.stringify(addBox));
+  const ringLabels = await page.$$eval('.macro .lab', (els) => els.map((e) => e.textContent));
+  check('4 rings: Carboidrati, Proteine, Grassi, Sale', (await page.$$('.ring')).length === 4 && ringLabels.join() === 'Carboidrati,Proteine,Grassi,Sale', ringLabels.join());
+  check('header links to Storico and Profilo', !!(await page.$('#open-history')) && !!(await page.$('#open-profile')));
+
   // 2. Add a food by search
-  await page.click('.fab');
+  await page.click('#add-food');
   await page.fill('.sheet input[type=search]', 'yogurt greco');
   await page.waitForSelector('.sheet .r:has-text("Yogurt greco 0%")');
   await page.waitForTimeout(900);
@@ -136,8 +143,32 @@ try {
   }, today);
   await page.goto(`${BASE}#/oggi`);
   await page.reload();
-  await page.waitForSelector('.total');
+  await page.waitForSelector('#add-food');
   await shot('02-oggi');
+
+  // A salty day: 100 g of prosciutto crudo and 80 g of parmigiano take salt over 5 g
+  await page.evaluate(async (t) => {
+    const { BASE_FOODS } = await import('./src/data/foods.js');
+    const { valuesFor } = await import('./src/lib/nutrition.js');
+    const s = JSON.parse(localStorage.getItem('diario-calorie:v1'));
+    for (const [id, g] of [['prosciutto-crudo', 100], ['parmigiano', 80]]) {
+      const f = BASE_FOODS.find((x) => x.id === id);
+      (s.days[t] ||= []).push({ id: `salt-${id}`, foodId: id, name: f.name, grams: g, ...valuesFor(f, g), meal: 'cena', at: `${t}T20:00:00` });
+    }
+    localStorage.setItem('diario-calorie:v1', JSON.stringify(s));
+  }, today);
+  await page.reload();
+  await page.waitForSelector('#add-food');
+  const salt = await page.$eval('.macro:has(.lab:text-is("Sale"))', (el) => ({ cls: el.className, text: el.textContent }));
+  check('Sale ring over 5 g turns red and says "oltre 5"', salt.cls.includes('over') && salt.text.includes('oltre 5'), salt.text);
+  await shot('02b-oggi-sale');
+  await page.evaluate((t) => {
+    const s = JSON.parse(localStorage.getItem('diario-calorie:v1'));
+    s.days[t] = s.days[t].filter((e) => !e.id.startsWith('salt-'));
+    localStorage.setItem('diario-calorie:v1', JSON.stringify(s));
+  }, today);
+  await page.reload();
+  await page.waitForSelector('#add-food');
 
   // 4. Plan from the design likes
   await page.goto(`${BASE}#/piano`);
@@ -183,7 +214,7 @@ try {
   await page.waitForFunction(() => !!navigator.serviceWorker.controller);
   await context.setOffline(true);
   await page.reload();
-  await page.waitForSelector('.total', { timeout: 8000 });
+  await page.waitForSelector('#add-food', { timeout: 8000 });
   const items = await page.$$('.item');
   check('offline reload still shows Oggi with the entries', items.length >= 9, `${items.length} entries`);
   await context.setOffline(false);
@@ -205,7 +236,7 @@ try {
     };
   });
   await vpage.goto(`${BASE}#/oggi`);
-  await vpage.waitForSelector('.total');
+  await vpage.waitForSelector('#add-food');
   await vpage.click('.voicebtn');
   await vpage.waitForSelector('text=Ho capito questo', { timeout: 12000 }).catch(() => {});
   const vtext = await vpage.textContent('body');
