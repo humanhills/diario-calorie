@@ -84,6 +84,6 @@ function editEntry(day, e) {
 
 function openVoice(day) {
   import('./voice.js')
-    .then((m) => m.openVoiceSheet({ day }))
+    .then((m) => m.openVoice({ day }))
     .catch(() => toast('La voce non è ancora disponibile.'));
 }

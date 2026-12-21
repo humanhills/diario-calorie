@@ -88,9 +88,10 @@ function foodRow(food, onPick, { note, star = true } = {}) {
 }
 
 // ---------- search sheet ----------
-export function openAddSheet({ day = dayKey(), meal, query = '' } = {}) {
+// onChoose(food, grams): pick a food for the caller instead of saving an entry (voice confirm).
+export function openAddSheet({ day = dayKey(), meal, query = '', onChoose } = {}) {
   return openSheet((sheet, close) => {
-    const { body } = sheetLayout(sheet, close, `Aggiungi a ${MEAL_LABEL[meal]}`);
+    const { body } = sheetLayout(sheet, close, onChoose ? 'Scegli l\u2019alimento' : `Aggiungi a ${MEAL_LABEL[meal]}`);
     sheet.querySelector('.sheet-foot').remove();
     const input = h('input', { type: 'search', placeholder: 'Cerca un alimento', 'aria-label': 'Cerca un alimento', autocomplete: 'off', enterkeyhint: 'search', value: query, autofocus: true });
     const clear = h('button', { class: 'iconbtn', type: 'button', 'aria-label': 'Cancella', style: { width: '32px', height: '32px' }, hidden: !query }, icon('close'));
@@ -99,7 +100,7 @@ export function openAddSheet({ day = dayKey(), meal, query = '' } = {}) {
     const web = h('div');
     const manual = h('p', { class: 'center small muted', style: { margin: '22px 0 8px' } }, 'Non lo trovi? ',
       h('button', { class: 'link', type: 'button', onclick: () => openManualSheet({ day, meal, name: input.value.trim(), onDone: close }) }, 'Inseriscilo a mano'));
-    body.append(h('div', { class: 'searchbar' }, h('div', { class: 'input' }, icon('search'), input, clear), scan), local, web, manual);
+    body.append(h('div', { class: 'searchbar' }, h('div', { class: 'input' }, icon('search'), input, clear), scan), local, web, onChoose ? null : manual);
 
     let ctrl = null;
     let timer = null;
@@ -107,7 +108,7 @@ export function openAddSheet({ day = dayKey(), meal, query = '' } = {}) {
 
     const pick = (food) => {
       if (food.source === 'web') saveWebFood(food);
-      openGramsSheet({ food: store.food(food.id) || food, day, meal, onDone: close });
+      openGramsSheet({ food: store.food(food.id) || food, day, meal, onDone: close, onChoose });
     };
 
     function renderLocal(q) {
@@ -164,7 +165,7 @@ export function openAddSheet({ day = dayKey(), meal, query = '' } = {}) {
     clear.addEventListener('click', () => { input.value = ''; update(); input.focus(); });
     scan.addEventListener('click', () => {
       import('./scan.js')
-        .then((m) => m.openScanSheet({ onFood: (food) => { saveWebFood(food); openGramsSheet({ food: store.food(food.id) || food, day, meal, onDone: close }); }, onManual: () => openManualSheet({ day, meal, onDone: close }) }))
+        .then((m) => m.openScanSheet({ onFood: (food) => { saveWebFood(food); openGramsSheet({ food: store.food(food.id) || food, day, meal, onDone: close, onChoose }); }, onManual: () => openManualSheet({ day, meal, onDone: close }) }))
         .catch(() => toast('Il lettore di codici a barre non è disponibile.'));
     });
     update();
@@ -178,7 +179,7 @@ export function saveWebFood(food) {
 }
 
 // ---------- grams sheet ----------
-export function openGramsSheet({ food, day = dayKey(), meal, entry, onDone }) {
+export function openGramsSheet({ food, day = dayKey(), meal, entry, onDone, onChoose, grams: startGrams, onChangeFood }) {
   return openSheet((sheet, close) => {
     const editing = !!entry;
     const { head, body, foot } = sheetLayout(sheet, close, editing ? 'Modifica' : 'Quanti grammi');
@@ -187,7 +188,7 @@ export function openGramsSheet({ food, day = dayKey(), meal, entry, onDone }) {
 
     let mealNow = entry?.meal ?? meal;
     const step = food.step || 10;
-    const start = entry?.grams ?? food.portion?.grams ?? 100;
+    const start = startGrams ?? entry?.grams ?? food.portion?.grams ?? 100;
     const input = h('input', { type: 'text', inputmode: 'decimal', value: fmtNum(start).replace(/\./g, ''), 'aria-label': 'Grammi', autocomplete: 'off' });
     const minus = h('button', { class: 'step', type: 'button', 'aria-label': `Togli ${step} g` }, icon('minus'));
     const plus = h('button', { class: 'step', type: 'button', 'aria-label': `Aggiungi ${step} g` }, icon('plus'));
@@ -208,9 +209,10 @@ export function openGramsSheet({ food, day = dayKey(), meal, entry, onDone }) {
       h('div', { class: 'panel grams' }, minus, h('div', { style: { display: 'flex', alignItems: 'baseline', flex: '1', justifyContent: 'center' } }, input, h('span', { class: 'u' }, 'g')), plus),
       h('div', { class: 'chips', style: { marginTop: '10px' } }, chips),
       h('div', { class: 'panel pad', style: { marginTop: '14px' } }, h('table', { class: 'label-table num' }, h('thead', null, h('tr', null, h('th'), thGrams, h('th', null, 'Per 100 g'))), tbody)),
-      h('p', { class: 'section-title' }, 'Pasto'),
-      mealPicker(mealNow, (m) => { mealNow = m; refresh(); }),
-      after);
+      onChoose ? null : h('p', { class: 'section-title' }, 'Pasto'),
+      onChoose ? null : mealPicker(mealNow, (m) => { mealNow = m; refresh(); }),
+      onChoose ? null : after,
+      onChangeFood ? h('p', { class: 'center', style: { marginTop: '18px' } }, h('button', { class: 'link', type: 'button', onclick: () => { close(); onChangeFood(); } }, 'Non è questo? Cambia alimento')) : null);
     input.style.width = '5ch';
     foot.append(main);
     if (editing) {
@@ -252,13 +254,19 @@ export function openGramsSheet({ food, day = dayKey(), meal, entry, onDone }) {
           h('span', { class: 'muted' }, 'Dopo questo'), h('b', { class: tot > target ? 'num over-text' : 'num' }, `${fmtInt(tot)} di ${fmtInt(target)} kcal`)),
         ruler(segs, target, { thin: true }));
       main.disabled = !g;
-      main.textContent = g ? `${editing ? 'Salva' : 'Aggiungi'} · ${fmtInt(v.kcal)} kcal` : 'Scrivi i grammi';
+      main.textContent = g ? `${onChoose ? 'Usa' : editing ? 'Salva' : 'Aggiungi'} · ${fmtInt(v.kcal)} kcal` : 'Scrivi i grammi';
     }
 
     main.addEventListener('click', () => {
       const g = grams();
       if (!g) return;
       const v = valuesFor(food, g);
+      if (onChoose) {
+        close();
+        onDone?.();
+        onChoose(food, g);
+        return;
+      }
       if (editing) {
         commit((s) => updateEntry(s, day, entry.id, { grams: g, meal: mealNow, ...v }));
         toast('Modifica salvata');
