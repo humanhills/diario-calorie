@@ -159,7 +159,7 @@ export const BASE_FOODS = [
   f('edamame', 'Edamame', 'legumi', [P], 121, 8.9, 11.9, 5.2, { p: ['porzione', 150] }),
 
   // Verdura
-  verd('lattuga', 'Lattuga', 15, 2.2, 1.8, 0.4, { p: ['1 piatto', 80], lim: [50, 200, 10], s: ['insalata', 'insalata verde', 'lattuga'] }),
+  verd('lattuga', 'Lattuga', 15, 2.2, 1.8, 0.4, { p: ['porzione', 80], lim: [50, 200, 10], s: ['insalata', 'insalata verde', 'lattuga'] }),
   verd('rucola', 'Rucola', 28, 3.9, 2.6, 0.3, { p: ['porzione', 50], lim: [30, 100, 10] }),
   verd('zucchine', 'Zucchine', 11, 1.4, 1.3, 0.1, { s: ['zucchina'] }),
   verd('pomodorini', 'Pomodorini', 18, 3.5, 1.2, 0.2, { p: ['porzione', 150], s: ['pomodori ciliegini', 'datterini'] }),
