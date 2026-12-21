@@ -95,6 +95,7 @@ try {
   await page.click('.voicebtn');
   await page.waitForSelector('.sheet.dark');
   await shot('06-voce');
+  await page.click('.sheet.dark button:has-text("Scrivi invece")');
   await page.waitForSelector('.sheet.dark textarea', { timeout: 8000 });
   await page.fill('.sheet.dark textarea', SENTENCE);
   await page.click('.sheet.dark .btn');
@@ -173,6 +174,30 @@ try {
   const items = await page.$$('.item');
   check('offline reload still shows Oggi with the entries', items.length >= 9, `${items.length} entries`);
   await context.setOffline(false);
+
+  // 7. Voice on first use: the permission prompt takes 6 s, the app must keep listening
+  const vpage = await context.newPage();
+  await vpage.addInitScript(() => {
+    navigator.permissions.query = async () => ({ state: 'prompt' });
+    window.webkitSpeechRecognition = window.SpeechRecognition = class {
+      start() {
+        setTimeout(() => this.onaudiostart?.(), 6000);
+        setTimeout(() => {
+          this.onresult?.({ results: [Object.assign([{ transcript: 'una mela' }], { isFinal: true })] });
+          this.onend?.();
+        }, 6500);
+      }
+      stop() {}
+      abort() {}
+    };
+  });
+  await vpage.goto(`${BASE}#/oggi`);
+  await vpage.waitForSelector('.total');
+  await vpage.click('.voicebtn');
+  await vpage.waitForSelector('text=Ho capito questo', { timeout: 12000 }).catch(() => {});
+  const vtext = await vpage.textContent('body');
+  check('voice waits for a slow microphone permission', vtext.includes('Ho capito questo') && vtext.includes('Mela'), vtext.includes('microfono non è disponibile') ? 'fell back to text' : '');
+  await vpage.close();
 
   check('no page errors', errors.length === 0, errors.join(' | '));
 } catch (e) {

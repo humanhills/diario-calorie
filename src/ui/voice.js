@@ -12,6 +12,14 @@ const PRIVACY = 'Il riconoscimento vocale del telefono può inviare l\u2019audio
 const EXAMPLE = 'Dì cosa e quanto: «80 grammi di pasta», «due uova», «una mela»';
 const FATAL = new Set(['not-allowed', 'service-not-allowed', 'audio-capture', 'network', 'language-not-supported']);
 
+async function micPermission() {
+  try {
+    return (await navigator.permissions.query({ name: 'microphone' })).state;
+  } catch {
+    return 'unknown';
+  }
+}
+
 export function openVoice({ day = dayKey() } = {}) {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   openSheet((sheet, close) => {
@@ -22,9 +30,11 @@ export function openVoice({ day = dayKey() } = {}) {
     const body = h('div', { class: 'sheet-body' }, hint, live);
     const pulse = h('div', { class: 'pulse' }, h('span'), h('span'), h('button', { class: 'mic', type: 'button', 'aria-label': 'Ascolta di nuovo' }, icon('mic')));
     const done = h('button', { class: 'btn light', type: 'button' }, 'Fine');
+    const typeInstead = h('button', { class: 'link', type: 'button', style: { color: '#A9B8FF', marginTop: '12px', padding: '6px' } }, 'Scrivi invece');
     const showNote = !store.state.voiceNoteSeen;
     const foot = h('div', { class: 'sheet-foot' },
       pulse, h('p', { class: 'l-ex' }, EXAMPLE), h('div', { style: { marginTop: '18px' } }, done),
+      h('div', { class: 'center' }, typeInstead),
       showNote ? h('p', { class: 'l-ex', style: { fontSize: '12px', marginTop: '12px' } }, PRIVACY) : null);
     sheet.append(head, body, foot);
     if (showNote) commit((s) => { s.voiceNoteSeen = true; });
@@ -42,7 +52,11 @@ export function openVoice({ day = dayKey() } = {}) {
     }
 
     function fallback(reason) {
+      const r = rec;
       rec = null;
+      try { r?.abort(); } catch { /* ignore */ }
+      if (textarea) return;
+      typeInstead.remove();
       pulse.remove();
       hint.textContent = reason || NO_MIC;
       hint.style.color = '#fff';
@@ -96,13 +110,21 @@ export function openVoice({ day = dayKey() } = {}) {
       const mine = rec;
       let started = false;
       rec.onaudiostart = () => { started = true; };
+      try { rec.start(); } catch { fallback(); return; }
       // Some browsers expose the API but never start (e.g. iPhone home-screen apps): fall back.
-      setTimeout(() => {
-        if (!started && rec === mine && !finished) { rec = null; try { mine.abort(); } catch { /* ignore */ } fallback(); }
-      }, 4000);
-      try { rec.start(); } catch { fallback(); }
+      // While the phone is still asking for the microphone permission, wait for the person.
+      micPermission().then((state) => {
+        if (state === 'denied') { if (rec === mine && !started) { rec = null; try { mine.abort(); } catch { /* ignore */ } fallback(); } return; }
+        if (state === 'prompt') {
+          setTimeout(() => { if (!started && rec === mine && !finished) hint.textContent = 'Se il telefono chiede di usare il microfono, tocca Consenti.'; }, 4000);
+        }
+        setTimeout(() => {
+          if (!started && rec === mine && !finished) { rec = null; try { mine.abort(); } catch { /* ignore */ } fallback(); }
+        }, state === 'granted' ? 4000 : state === 'prompt' ? 15000 : 8000);
+      });
     }
 
+    typeInstead.addEventListener('click', () => fallback('Scrivi cosa hai mangiato, oppure detta con il microfono della tastiera.'));
     pulse.querySelector('.mic').addEventListener('click', () => { if (rec) rec.abort?.(); listen(); });
     done.addEventListener('click', () => {
       if (textarea) {
