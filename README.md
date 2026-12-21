@@ -34,9 +34,10 @@ Dopo l'installazione l'app si apre come le altre e funziona anche senza connessi
 
 L'app è fatta solo di file statici (HTML, CSS, JavaScript): non va compilata.
 
-1. Mettete questi file in un repository GitHub.
-2. Su GitHub: **Settings → Pages → Build and deployment → Source: Deploy from a branch**, scegliete il ramo (per esempio `main`) e la cartella `/ (root)`, poi **Save**.
-3. Dopo un paio di minuti l'app è online all'indirizzo `https://<nome-utente>.github.io/<nome-repository>/`.
+1. Mettete questi file in un repository GitHub pubblico.
+2. Su GitHub: **Settings → Pages → Build and deployment → Source: GitHub Actions**.
+3. In **Settings → Environments → github-pages**, controllate che il ramo `main` possa pubblicare (oppure "No restriction").
+4. A ogni modifica del ramo `main` il file `.github/workflows/pages.yml` pubblica l'app da solo. L'indirizzo è `https://<nome-utente>.github.io/<nome-repository>/`.
 
 Quando pubblicate una nuova versione, cambiate il numero in `sw.js` (`const VERSION = 'dc-v1'` → `'dc-v2'`): così i telefoni scaricano i file nuovi alla prossima apertura.
 

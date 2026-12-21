@@ -1,5 +1,6 @@
 // End-to-end smoke test in a real browser (Playwright), at phone size.
 // Run: node tests/e2e/smoke.mjs   → prints each check, saves screenshots to design/screenshots/.
+// Against the published site: SMOKE_URL=https://…/diario-calorie/ SMOKE_SHOTS=/tmp/shots node tests/e2e/smoke.mjs
 import { createServer } from 'node:http';
 import { readFile, mkdir, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
@@ -9,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
-const SHOTS = join(ROOT, 'design/screenshots');
+const SHOTS = process.env.SMOKE_SHOTS || join(ROOT, 'design/screenshots');
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml', '.png': 'image/png' };
 const LIKES = ['petto-pollo', 'tacchino', 'merluzzo', 'salmone', 'tonno-naturale', 'uovo', 'yogurt-greco-0', 'parmigiano', 'ceci-secchi', 'lenticchie-secche', 'pasta-semola', 'riso', 'pane-integrale', 'fiocchi-avena', 'patate', 'zucchine', 'pomodorini', 'lattuga', 'mela', 'banana', 'olio-evo', 'mandorle', 'latte-ps', 'fette-biscottate'];
 const SENTENCE = "A pranzo ho mangiato ottanta grammi di pasta al pomodoro, un'insalata con un cucchiaio d'olio, una mela e due crostini";
@@ -27,7 +28,7 @@ const server = createServer(async (req, res) => {
   }
 });
 await new Promise((r) => server.listen(0, '127.0.0.1', r));
-const BASE = `http://127.0.0.1:${server.address().port}/`;
+const BASE = process.env.SMOKE_URL || `http://127.0.0.1:${server.address().port}/`;
 
 let failures = 0;
 function check(name, ok, detail = '') {
